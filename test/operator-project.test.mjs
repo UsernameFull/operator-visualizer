@@ -55,7 +55,7 @@ test('direct execution input rejects escaping sources, duplicate ids, and unknow
   await assert.rejects(load('input.json', 'input.json'), /id: Duplicate execution id/);
   spec.hardware = 'unknown-chip';
   await write('input.json', spec);
-  await assert.rejects(load('input.json'), /Unknown hardware id "unknown-chip".*ascend-950, ascend-a3, cuda-sm90/);
+  await assert.rejects(load('input.json'), /Unknown hardware id "unknown-chip".*ascend-950, ascend-a3, cuda-sm100-b200, cuda-sm90/);
   spec.hardware = 'ascend-a3';
   spec.events[0].evidence = [{kind: 'source', label: 'Read source', path: '../outside.c', line: 1}];
   await write('input.json', spec);

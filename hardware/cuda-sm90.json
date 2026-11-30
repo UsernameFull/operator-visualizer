@@ -11,7 +11,7 @@
       "tone": "gm",
       "cellBytes": 8192,
       "offchip": true,
-      "description": "Global memory behind L2；TMA 读写的片外缓存层级。"
+      "description": "The global address space is drawn as one logical endpoint for device HBM3e and GPU-wide on-chip L2. Per-SM L1 and cache policy are outside this view. https://www.nvidia.com/en-us/data-center/h200/"
     },
     {
       "id": "smem",
@@ -20,7 +20,7 @@
       "tone": "cube",
       "capacityBytes": 233472,
       "cellBytes": 1024,
-      "description": "每个 SM 的动态 shared memory 上限 228 KiB（sm_90 相同）。"
+      "description": "228 KiB shared memory capacity per SM (227 KiB maximum per thread block). https://docs.nvidia.com/cuda/archive/13.0.3/hopper-tuning-guide/index.html#occupancy"
     },
     {
       "id": "rf",
@@ -29,7 +29,7 @@
       "tone": "scalar",
       "capacityBytes": 262144,
       "cellBytes": 1024,
-      "description": "每个 SM 64K × 32-bit 寄存器 = 256 KiB；图中每格 1 KiB，与片上其他存储一致。"
+      "description": "64K 32-bit registers per SM, or 256 KiB. https://docs.nvidia.com/cuda/archive/13.0.3/hopper-tuning-guide/index.html#occupancy"
     },
     {
       "id": "tensor",
@@ -50,14 +50,14 @@
       "kind": "transfer",
       "label": "TMA",
       "tone": "gm",
-      "description": "Tensor Memory Accelerator，HBM/L2 ⇄ SMEM 的异步批量搬运。"
+      "description": "Tensor Memory Accelerator, for asynchronous bulk transfers between global memory and shared memory. https://docs.nvidia.com/cuda/archive/13.0.3/hopper-tuning-guide/index.html#tensor-memory-accelerator"
     },
     {
       "id": "lsu",
       "kind": "transfer",
       "label": "LSU",
       "tone": "aux",
-      "description": "SMEM ⇄ 寄存器的 ldmatrix / ld.shared / st.shared 通道。"
+      "description": "Ordinary global loads and stores (ld.global / st.global) and shared-memory register transfers (ld.shared / ldmatrix / st.shared). https://docs.nvidia.com/cuda/archive/13.0.3/parallel-thread-execution/index.html#data-movement-and-conversion-instructions-ld"
     },
     {
       "id": "sync",
@@ -70,7 +70,7 @@
     "hbm": {
       "bytesPerCycle": 20,
       "basis": "assumption",
-      "source": "H200 SXM：HBM3e 4.8 TB/s ÷ 132 SM ÷ ~1.8 GHz ≈ 20 B/cycle；TMA 还要经 L2，实际更低，这里作为每 SM 上限估计。"
+      "source": "Display baseline using 4.8 TB/s device peak divided by 132 SMs and a modeled 1.8 GHz clock. This is a relative display value for global paths; cache hit rates and SM allocation are unsimulated. https://www.nvidia.com/en-us/data-center/h200/"
     },
     "smem": {
       "bytesPerCycle": 128,
@@ -90,7 +90,7 @@
   },
   "views": {
     "cv": {
-      "label": "一个 SM 的数据通路（HBM/L2 → SMEM → 寄存器 → 计算单元）",
+      "label": "Representative SM and logical global memory endpoint",
       "groups": [
         {
           "id": "sm",
@@ -201,6 +201,78 @@
           "label": "TMA 写",
           "color": "#d99124",
           "bandwidth": "hbm"
+        },
+        {
+          "resource": "lsu",
+          "from": "hbm",
+          "to": "rf",
+          "kind": "transfer",
+          "bandwidth": "hbm",
+          "points": [
+            [
+              220,
+              238
+            ],
+            [
+              242,
+              238
+            ],
+            [
+              242,
+              122
+            ],
+            [
+              824,
+              122
+            ],
+            [
+              824,
+              200
+            ]
+          ],
+          "at": [
+            513,
+            122
+          ],
+          "labelWidth": 128,
+          "label": "LSU · ld.global",
+          "color": "#27779b"
+        },
+        {
+          "resource": "lsu",
+          "from": "rf",
+          "to": "hbm",
+          "kind": "transfer",
+          "bandwidth": "hbm",
+          "points": [
+            [
+              924,
+              200
+            ],
+            [
+              924,
+              168
+            ],
+            [
+              268,
+              168
+            ],
+            [
+              268,
+              266
+            ],
+            [
+              220,
+              266
+            ]
+          ],
+          "at": [
+            513,
+            168
+          ],
+          "labelWidth": 128,
+          "label": "LSU · st.global",
+          "color": "#a96834"
         },
         {
           "resource": "lsu",

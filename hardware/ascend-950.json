@@ -172,6 +172,38 @@
       "tone": "aux",
       "cellBytes": 1024,
       "description": "AIC ↔ AIV 核间标量通信缓冲；容量未公开（https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md#L16）。"
+    },
+    {
+      "id": "simd-rf0",
+      "kind": "memory",
+      "label": "AIV 0 · SIMD RF",
+      "tone": "vector",
+      "cellBytes": 1024,
+      "description": "矢量数据寄存器容量上限 8 KiB（32 × 256 B）。掩码、地址和非对齐搬入搬出寄存器另有规格。 https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md#L94-L102",
+      "capacityBytes": 8192
+    },
+    {
+      "id": "aiv0-vf-ls",
+      "kind": "transfer",
+      "label": "AIV 0 · VF Load / Store",
+      "tone": "vector",
+      "description": "Logical SIMD VF LoadAlign / StoreAlign operations between UB and RegTensor. https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md#L169"
+    },
+    {
+      "id": "simd-rf1",
+      "kind": "memory",
+      "label": "AIV 1 · SIMD RF",
+      "tone": "vector",
+      "cellBytes": 1024,
+      "description": "矢量数据寄存器容量上限 8 KiB（32 × 256 B）。掩码、地址和非对齐搬入搬出寄存器另有规格。 https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md#L94-L102",
+      "capacityBytes": 8192
+    },
+    {
+      "id": "aiv1-vf-ls",
+      "kind": "transfer",
+      "label": "AIV 1 · VF Load / Store",
+      "tone": "vector",
+      "description": "Logical SIMD VF LoadAlign / StoreAlign operations between UB and RegTensor. https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md#L169"
     }
   ],
   "views": {
@@ -210,15 +242,17 @@
           "x": 400,
           "y": 885,
           "w": 562,
-          "h": 320,
+          "h": 402,
           "color": "#eaf5ee",
           "memories": [
-            "ub0"
+            "ub0",
+            "simd-rf0"
           ],
           "resources": [
             "aiv0",
             "aiv0-mte2",
-            "aiv0-mte3"
+            "aiv0-mte3",
+            "aiv0-vf-ls"
           ]
         },
         {
@@ -227,15 +261,17 @@
           "x": 1007,
           "y": 885,
           "w": 567,
-          "h": 320,
+          "h": 402,
           "color": "#eaf5ee",
           "memories": [
-            "ub1"
+            "ub1",
+            "simd-rf1"
           ],
           "resources": [
             "aiv1",
             "aiv1-mte2",
-            "aiv1-mte3"
+            "aiv1-mte3",
+            "aiv1-vf-ls"
           ]
         }
       ],
@@ -318,6 +354,22 @@
           "y": 543,
           "w": 145,
           "h": 52
+        },
+        "simd-rf0": {
+          "x": 752,
+          "y": 1160,
+          "w": 150,
+          "h": 108,
+          "label": "SIMD RF 上限",
+          "display": "capacity-grid"
+        },
+        "simd-rf1": {
+          "x": 1359,
+          "y": 1160,
+          "w": 150,
+          "h": 108,
+          "label": "SIMD RF 上限",
+          "display": "capacity-grid"
         }
       },
       "resources": {
@@ -579,11 +631,11 @@
             ],
             [
               294,
-              1265
+              1350
             ],
             [
               1291,
-              1265
+              1350
             ],
             [
               1291,
@@ -592,7 +644,7 @@
           ],
           "at": [
             600,
-            1265
+            1350
           ],
           "labelWidth": 190,
           "color": "#3b82c4",
@@ -618,7 +670,7 @@
             1003
           ],
           "labelWidth": 60,
-          "label": "读取",
+          "label": "聚合读",
           "color": "#278d70",
           "bandwidth": "vector"
         },
@@ -642,7 +694,7 @@
             1086
           ],
           "labelWidth": 60,
-          "label": "写回",
+          "label": "聚合写",
           "color": "#278d70",
           "bandwidth": "vector"
         },
@@ -666,7 +718,7 @@
             1003
           ],
           "labelWidth": 60,
-          "label": "读取",
+          "label": "聚合读",
           "color": "#278d70",
           "bandwidth": "vector"
         },
@@ -690,7 +742,7 @@
             1086
           ],
           "labelWidth": 60,
-          "label": "写回",
+          "label": "聚合写",
           "color": "#278d70",
           "bandwidth": "vector"
         },
@@ -766,11 +818,11 @@
             ],
             [
               1184,
-              1205
+              1305
             ],
             [
               334,
-              1205
+              1305
             ],
             [
               334,
@@ -986,6 +1038,214 @@
           "labelWidth": 175,
           "color": "#d99124",
           "bandwidth": "ub-l1"
+        },
+        {
+          "resource": "aiv0-vf-ls",
+          "from": "ub0",
+          "to": "simd-rf0",
+          "kind": "transfer",
+          "bandwidth": "vf-ub-rf",
+          "points": [
+            [
+              660,
+              1133
+            ],
+            [
+              660,
+              1186
+            ],
+            [
+              752,
+              1186
+            ]
+          ],
+          "at": [
+            701,
+            1186
+          ],
+          "labelWidth": 94,
+          "label": "VF Load",
+          "color": "#409480"
+        },
+        {
+          "resource": "aiv0-vf-ls",
+          "from": "simd-rf0",
+          "to": "ub0",
+          "kind": "transfer",
+          "bandwidth": "vf-ub-rf",
+          "points": [
+            [
+              752,
+              1232
+            ],
+            [
+              637,
+              1232
+            ],
+            [
+              637,
+              1133
+            ]
+          ],
+          "at": [
+            697,
+            1232
+          ],
+          "labelWidth": 94,
+          "label": "VF Store",
+          "color": "#9e7439"
+        },
+        {
+          "resource": "aiv0",
+          "from": "simd-rf0",
+          "to": "aiv0",
+          "kind": "read",
+          "bandwidth": "vf-rf-vector",
+          "points": [
+            [
+              835,
+              1160
+            ],
+            [
+              835,
+              1090
+            ]
+          ],
+          "at": [
+            834,
+            1117
+          ],
+          "labelWidth": 68,
+          "label": "RF 操作数",
+          "color": "#278d70"
+        },
+        {
+          "resource": "aiv0",
+          "from": "aiv0",
+          "to": "simd-rf0",
+          "kind": "write",
+          "bandwidth": "vf-rf-vector",
+          "points": [
+            [
+              872,
+              1090
+            ],
+            [
+              872,
+              1160
+            ]
+          ],
+          "at": [
+            899,
+            1145
+          ],
+          "labelWidth": 64,
+          "label": "RF 结果",
+          "color": "#278d70"
+        },
+        {
+          "resource": "aiv1-vf-ls",
+          "from": "ub1",
+          "to": "simd-rf1",
+          "kind": "transfer",
+          "bandwidth": "vf-ub-rf",
+          "points": [
+            [
+              1267,
+              1133
+            ],
+            [
+              1267,
+              1186
+            ],
+            [
+              1359,
+              1186
+            ]
+          ],
+          "at": [
+            1308,
+            1186
+          ],
+          "labelWidth": 94,
+          "label": "VF Load",
+          "color": "#409480"
+        },
+        {
+          "resource": "aiv1-vf-ls",
+          "from": "simd-rf1",
+          "to": "ub1",
+          "kind": "transfer",
+          "bandwidth": "vf-ub-rf",
+          "points": [
+            [
+              1359,
+              1232
+            ],
+            [
+              1244,
+              1232
+            ],
+            [
+              1244,
+              1133
+            ]
+          ],
+          "at": [
+            1304,
+            1232
+          ],
+          "labelWidth": 94,
+          "label": "VF Store",
+          "color": "#9e7439"
+        },
+        {
+          "resource": "aiv1",
+          "from": "simd-rf1",
+          "to": "aiv1",
+          "kind": "read",
+          "bandwidth": "vf-rf-vector",
+          "points": [
+            [
+              1442,
+              1160
+            ],
+            [
+              1442,
+              1090
+            ]
+          ],
+          "at": [
+            1441,
+            1117
+          ],
+          "labelWidth": 68,
+          "label": "RF 操作数",
+          "color": "#278d70"
+        },
+        {
+          "resource": "aiv1",
+          "from": "aiv1",
+          "to": "simd-rf1",
+          "kind": "write",
+          "bandwidth": "vf-rf-vector",
+          "points": [
+            [
+              1479,
+              1090
+            ],
+            [
+              1479,
+              1160
+            ]
+          ],
+          "at": [
+            1506,
+            1145
+          ],
+          "labelWidth": 64,
+          "label": "RF 结果",
+          "color": "#278d70"
         }
       ]
     }
@@ -1014,7 +1274,7 @@
     "vector": {
       "bytesPerCycle": 256,
       "basis": "assumption",
-      "source": "UB ⇄ Vector 的 L/S 带宽未在架构文档中公开；按 256 B/cycle 向量宽度估计。"
+      "source": "Relative wire animation weight for the logical UB ↔ Vector path used by older examples. Physical SIMD steps use UB ↔ SIMD RF ↔ Vector. https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/Vector_logical_arch/Vector_logical_arch.md#L34"
     },
     "fixpipe": {
       "bytesPerCycle": 128,
@@ -1045,6 +1305,16 @@
       "bytesPerCycle": 128,
       "basis": "assumption",
       "source": "片上缓冲 / 寄存器文件（BT、FP Buffer、SIMD RF、DCache）带宽未单独公开；按 128 B/cycle 估计。"
+    },
+    "vf-ub-rf": {
+      "bytesPerCycle": 128,
+      "basis": "assumption",
+      "source": "Relative wire animation weight for VF UB ↔ SIMD RF. The cited architecture explains data direction and register width. https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md#L17"
+    },
+    "vf-rf-vector": {
+      "bytesPerCycle": 256,
+      "basis": "assumption",
+      "source": "Relative wire animation weight for SIMD RF ↔ Vector. The official 256 B/cycle describes Vector compute width. https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md#L55"
     }
   }
 }

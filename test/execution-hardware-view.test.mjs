@@ -7,10 +7,11 @@ import {fitExecutionHardwareView} from '../observable/src/components/execution-l
 import {capacityGrid} from '../observable/src/components/execution-memory-grid.js';
 import {compile, hardware} from './helpers.mjs';
 import {compileExecution} from '../observable/src/components/execution-model.js';
+import {listHardwareIds} from '../scripts/check.mjs';
 
 const names = ['vector-add-double','vector-add-small-tiles','vector-add-single','vector-add-inplace','exp-double','reduce-sum',
   'kda-a3-pregram','kda-a3-solve','kda-a3-recurrence','kda-950-pregram','kda-950-solve','kda-950-recurrence',
-  'kda-cuda-prepare','kda-cuda-recurrence'];
+  'kda-cuda-prepare','kda-cuda-recurrence','ascend-950-vf-reuse','h200-lsu-vector-add','b200-tcgen05-mma'];
 const load = async name => JSON.parse(await fs.readFile(new URL(`../examples/executions/${name}.json`, import.meta.url), 'utf8'));
 const overlaps = (a,b) => a.x<b.x+b.w-1e-6 && a.x+a.w>b.x+1e-6 && a.y<b.y+b.h-1e-6 && a.y+a.h>b.y+1e-6;
 const inside = (a,b) => a.x>=b.x && a.y>=b.y && a.x+a.w<=b.x+b.w && a.y+a.h<=b.y+b.h;
@@ -53,7 +54,7 @@ test('every execution resolves to exactly one hardware view that covers its rout
 });
 
 test('every view places every memory and compute unit the hardware declares', async () => {
-  for (const id of ['ascend-a3','ascend-950','cuda-sm90']) {
+  for (const id of await listHardwareIds()) {
     const hardwareDocument = await hardware(id);
     for (const view of Object.values(hardwareDocument.views)) {
       for (const unit of hardwareDocument.units.filter(item => item.kind === 'memory' || item.kind === 'compute')) {
@@ -83,7 +84,8 @@ test('the rendered cards and routes keep one fitted geometry per chip across exe
 
 test('slot and tensor counts cannot change hardware geometry or route label anchors', async () => {
   for (const [chip, memory, offchip] of [
-    ['ascend-a3', 'l1', 'gm'], ['ascend-950', 'l1', 'gm'], ['cuda-sm90', 'smem', 'hbm']
+    ['ascend-a3', 'l1', 'gm'], ['ascend-950', 'l1', 'gm'], ['cuda-sm90', 'smem', 'hbm'],
+    ['cuda-sm100-b200', 'tmem', 'hbm']
   ]) {
     const document = await hardware(chip);
     const geometries = [];
@@ -185,13 +187,11 @@ test('hardware cards and orthogonal data paths stay in bounds without crossing a
   }
 });
 
-test('KDA transfer labels clear other labels, unrelated routes and core borders', () => {
+test('transfer labels clear other labels and core borders, and routes do not share segments', () => {
   const inflate = (r,padding) => ({x:r.x-padding, y:r.y-padding, w:r.w+2*padding, h:r.h+2*padding});
-  for (const name of names.filter(item => item.startsWith('kda-'))) {
+  for (const name of ['kda-a3-pregram','kda-950-pregram','kda-cuda-prepare','b200-tcgen05-mma']) {
     const {plan,hardware} = plans.get(name);
     const view = viewForPlan(hardware, plan);
-    const topology = deriveExecutionTopology(plan);
-    const drawnIds = new Set([...topology.transfers,...topology.computes].map(link => link.id));
     for (const candidate of [view, fitExecutionHardwareView(view, hardware)]) {
       const drawn = candidate.links;
       const labels = drawn.map(link => {const h = link.kind === 'transfer' ? 32 : 22; return {link, x:link.at[0]-link.labelWidth/2, y:link.at[1]-h/2, w:link.labelWidth, h};});

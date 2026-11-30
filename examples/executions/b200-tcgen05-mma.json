@@ -1,0 +1,2240 @@
+{
+  "version": 3,
+  "kind": "execution",
+  "id": "b200-tcgen05-mma",
+  "hardware": "cuda-sm100-b200",
+  "timeBasis": "demo",
+  "title": "B200 · TMA、tcgen05 MMA 与 TMEM",
+  "subtitle": "一个 SM / CTA · MMA 128×256×64 · epilogue 仅一个 32×1 分片",
+  "description": "TMA 载入完整 A、B tile，四次 MMA 写 TMEM。随后回放 warp 0 在第 0 列的 32 个 FP32 结果与 C 的 axpby 写回。",
+  "notes": [
+    "只投影 CUTLASS 教程中两个输入矩阵的一个 K tile，以及 128×256 累加 tile 的第 0 列、lane 0–31 的 epilogue。",
+    "TMA 搬运 48 KiB。四次 K16 MMA 的每次写入是 128 KiB 有效累加值，位于同一个 TMEM 分配中。后续 MMA 读取上一版本。TMEM 分配 512 列，共 256 KiB；释放使当前版本失效，固定槽仍展示该方案的预留。",
+    "C 读、TMEM→RF 读、D 写各 128 B。所有字节均为所建模的数据范围；缓存事务、布局 swizzle、硬件占用和周期未测。",
+    "CUTE 的 FP32 epilogue 在寄存器内读入 C、计算 axpby、覆盖寄存器输出槽。这里把 tcgen05.wait::ld 的 ISA 就绪约束记为一个同步事件。",
+    "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu"
+  ],
+  "metadata": {
+    "scope": "B200 SM100 · 单 CTA · MMA 128×256×64 · epilogue 32×1 · 演示时间",
+    "sourceRevision": "5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee"
+  },
+  "tensors": [
+    {
+      "id": "a",
+      "label": "A",
+      "dtype": "FP16",
+      "shape": [
+        128,
+        64
+      ],
+      "color": "#3180b6"
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "dtype": "FP16",
+      "shape": [
+        256,
+        64
+      ],
+      "color": "#6e56a8"
+    },
+    {
+      "id": "acc",
+      "label": "累加 tile",
+      "dtype": "FP32",
+      "shape": [
+        128,
+        256
+      ],
+      "color": "#ac762e"
+    },
+    {
+      "id": "c",
+      "label": "C 分片",
+      "dtype": "FP32",
+      "shape": [
+        32,
+        1
+      ],
+      "color": "#31867e"
+    },
+    {
+      "id": "d",
+      "label": "D 分片",
+      "dtype": "FP32",
+      "shape": [
+        32,
+        1
+      ],
+      "color": "#0e805d"
+    }
+  ],
+  "slots": [
+    {
+      "id": "gm-a",
+      "memory": "hbm",
+      "offsetBytes": 0,
+      "bytes": 16384,
+      "label": "A tile",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-b",
+      "memory": "hbm",
+      "offsetBytes": 16384,
+      "bytes": 32768,
+      "label": "B tile",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-c",
+      "memory": "hbm",
+      "offsetBytes": 49152,
+      "bytes": 128,
+      "label": "C 分片",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-d",
+      "memory": "hbm",
+      "offsetBytes": 50176,
+      "bytes": 128,
+      "label": "D 分片",
+      "allocation": "logical"
+    },
+    {
+      "id": "smem-a",
+      "memory": "smem",
+      "offsetBytes": 0,
+      "bytes": 16384,
+      "label": "A tile",
+      "allocation": "logical"
+    },
+    {
+      "id": "smem-b",
+      "memory": "smem",
+      "offsetBytes": 16384,
+      "bytes": 32768,
+      "label": "B tile",
+      "allocation": "logical"
+    },
+    {
+      "id": "tmem-acc",
+      "memory": "tmem",
+      "offsetBytes": 0,
+      "bytes": 262144,
+      "label": "512 列预留 · 256 列累加值",
+      "allocation": "logical"
+    },
+    {
+      "id": "rf-c-d",
+      "memory": "rf",
+      "offsetBytes": 0,
+      "bytes": 128,
+      "label": "C / D 分片",
+      "allocation": "logical"
+    },
+    {
+      "id": "rf-acc",
+      "memory": "rf",
+      "offsetBytes": 1024,
+      "bytes": 128,
+      "label": "累加值分片",
+      "allocation": "logical"
+    }
+  ],
+  "versions": [
+    {
+      "id": "gm-a",
+      "tensor": "a",
+      "slot": "gm-a",
+      "initial": true
+    },
+    {
+      "id": "gm-b",
+      "tensor": "b",
+      "slot": "gm-b",
+      "initial": true
+    },
+    {
+      "id": "gm-c",
+      "tensor": "c",
+      "slot": "gm-c",
+      "initial": true
+    },
+    {
+      "id": "gm-d",
+      "tensor": "d",
+      "slot": "gm-d"
+    },
+    {
+      "id": "smem-a",
+      "tensor": "a",
+      "slot": "smem-a"
+    },
+    {
+      "id": "smem-b",
+      "tensor": "b",
+      "slot": "smem-b"
+    },
+    {
+      "id": "rf-c",
+      "tensor": "c",
+      "slot": "rf-c-d"
+    },
+    {
+      "id": "rf-d",
+      "tensor": "d",
+      "slot": "rf-c-d"
+    },
+    {
+      "id": "rf-acc",
+      "tensor": "acc",
+      "slot": "rf-acc",
+      "bytes": 128
+    },
+    {
+      "id": "acc-0",
+      "tensor": "acc",
+      "slot": "tmem-acc"
+    },
+    {
+      "id": "acc-1",
+      "tensor": "acc",
+      "slot": "tmem-acc"
+    },
+    {
+      "id": "acc-2",
+      "tensor": "acc",
+      "slot": "tmem-acc"
+    },
+    {
+      "id": "acc-3",
+      "tensor": "acc",
+      "slot": "tmem-acc"
+    }
+  ],
+  "events": [
+    {
+      "id": "tmem-alloc",
+      "label": "warp 0 分配 512 列 TMEM · CTA 同步",
+      "kind": "sync",
+      "resource": "sync",
+      "after": [],
+      "reads": [],
+      "writes": [],
+      "durationMs": 230,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "warp 0 分配 512 列 TMEM · CTA 同步",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L237-L243"
+        }
+      ]
+    },
+    {
+      "id": "barrier-init",
+      "label": "初始化 TMA 和 MMA barrier · CTA 同步",
+      "kind": "sync",
+      "resource": "sync",
+      "after": [
+        "tmem-alloc"
+      ],
+      "reads": [],
+      "writes": [],
+      "durationMs": 230,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "初始化 TMA 和 MMA barrier · CTA 同步",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L286-L294"
+        }
+      ]
+    },
+    {
+      "id": "tma-expect",
+      "label": "TMA barrier 预期 48 KiB",
+      "kind": "sync",
+      "resource": "sync",
+      "after": [
+        "barrier-init"
+      ],
+      "reads": [],
+      "writes": [],
+      "durationMs": 230,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA barrier 预期 48 KiB",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L305-L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-0",
+      "label": "TMA · A · 1/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 0
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 0
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 1/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-1",
+      "label": "TMA · A · 2/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 1024
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 2/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-2",
+      "label": "TMA · A · 3/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 2048
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 2048
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 3/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-3",
+      "label": "TMA · A · 4/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 3072
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 3072
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 4/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-4",
+      "label": "TMA · A · 5/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 4096
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 4096
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 5/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-5",
+      "label": "TMA · A · 6/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 5120
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 5120
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 6/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-6",
+      "label": "TMA · A · 7/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 6144
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 6144
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 7/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-7",
+      "label": "TMA · A · 8/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 7168
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 7168
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 8/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-8",
+      "label": "TMA · A · 9/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 8192
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 8192
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 9/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-9",
+      "label": "TMA · A · 10/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 9216
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 9216
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 10/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-10",
+      "label": "TMA · A · 11/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 10240
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 10240
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 11/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-11",
+      "label": "TMA · A · 12/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 11264
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 11264
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 12/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-12",
+      "label": "TMA · A · 13/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 12288
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 12288
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 13/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-13",
+      "label": "TMA · A · 14/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 13312
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 13312
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 14/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-14",
+      "label": "TMA · A · 15/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 14336
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 14336
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 15/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-a-15",
+      "label": "TMA · A · 16/16",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-a",
+          "bytes": 1024,
+          "offsetBytes": 15360
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-a",
+          "bytes": 1024,
+          "offsetBytes": 15360
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · A · 16/16",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L311"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-0",
+      "label": "TMA · B · 1/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 0
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 0
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 1/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-1",
+      "label": "TMA · B · 2/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 1024
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 2/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-2",
+      "label": "TMA · B · 3/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 2048
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 2048
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 3/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-3",
+      "label": "TMA · B · 4/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 3072
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 3072
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 4/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-4",
+      "label": "TMA · B · 5/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 4096
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 4096
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 5/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-5",
+      "label": "TMA · B · 6/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 5120
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 5120
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 6/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-6",
+      "label": "TMA · B · 7/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 6144
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 6144
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 7/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-7",
+      "label": "TMA · B · 8/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 7168
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 7168
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 8/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-8",
+      "label": "TMA · B · 9/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 8192
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 8192
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 9/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-9",
+      "label": "TMA · B · 10/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 9216
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 9216
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 10/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-10",
+      "label": "TMA · B · 11/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 10240
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 10240
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 11/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-11",
+      "label": "TMA · B · 12/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 11264
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 11264
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 12/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-12",
+      "label": "TMA · B · 13/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 12288
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 12288
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 13/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-13",
+      "label": "TMA · B · 14/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 13312
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 13312
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 14/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-14",
+      "label": "TMA · B · 15/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 14336
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 14336
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 15/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-15",
+      "label": "TMA · B · 16/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 15360
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 15360
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 16/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-16",
+      "label": "TMA · B · 17/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 16384
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 16384
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 17/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-17",
+      "label": "TMA · B · 18/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 17408
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 17408
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 18/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-18",
+      "label": "TMA · B · 19/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 18432
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 18432
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 19/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-19",
+      "label": "TMA · B · 20/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 19456
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 19456
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 20/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-20",
+      "label": "TMA · B · 21/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 20480
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 20480
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 21/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-21",
+      "label": "TMA · B · 22/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 21504
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 21504
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 22/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-22",
+      "label": "TMA · B · 23/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 22528
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 22528
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 23/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-23",
+      "label": "TMA · B · 24/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 23552
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 23552
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 24/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-24",
+      "label": "TMA · B · 25/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 24576
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 24576
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 25/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-25",
+      "label": "TMA · B · 26/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 25600
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 25600
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 26/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-26",
+      "label": "TMA · B · 27/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 26624
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 26624
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 27/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-27",
+      "label": "TMA · B · 28/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 27648
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 27648
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 28/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-28",
+      "label": "TMA · B · 29/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 28672
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 28672
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 29/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-29",
+      "label": "TMA · B · 30/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 29696
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 29696
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 30/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-30",
+      "label": "TMA · B · 31/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 30720
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 30720
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 31/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-b-31",
+      "label": "TMA · B · 32/32",
+      "kind": "transfer",
+      "resource": "tma",
+      "after": [
+        "tma-expect"
+      ],
+      "reads": [
+        {
+          "version": "gm-b",
+          "bytes": 1024,
+          "offsetBytes": 31744
+        }
+      ],
+      "writes": [
+        {
+          "version": "smem-b",
+          "bytes": 1024,
+          "offsetBytes": 31744
+        }
+      ],
+      "durationMs": 65,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "TMA · B · 32/32",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L312"
+        }
+      ]
+    },
+    {
+      "id": "tma-wait",
+      "label": "等待 TMA 完成 · A / B 已到 SMEM",
+      "kind": "sync",
+      "resource": "sync",
+      "after": [
+        "tma-a-0",
+        "tma-a-1",
+        "tma-a-2",
+        "tma-a-3",
+        "tma-a-4",
+        "tma-a-5",
+        "tma-a-6",
+        "tma-a-7",
+        "tma-a-8",
+        "tma-a-9",
+        "tma-a-10",
+        "tma-a-11",
+        "tma-a-12",
+        "tma-a-13",
+        "tma-a-14",
+        "tma-a-15",
+        "tma-b-0",
+        "tma-b-1",
+        "tma-b-2",
+        "tma-b-3",
+        "tma-b-4",
+        "tma-b-5",
+        "tma-b-6",
+        "tma-b-7",
+        "tma-b-8",
+        "tma-b-9",
+        "tma-b-10",
+        "tma-b-11",
+        "tma-b-12",
+        "tma-b-13",
+        "tma-b-14",
+        "tma-b-15",
+        "tma-b-16",
+        "tma-b-17",
+        "tma-b-18",
+        "tma-b-19",
+        "tma-b-20",
+        "tma-b-21",
+        "tma-b-22",
+        "tma-b-23",
+        "tma-b-24",
+        "tma-b-25",
+        "tma-b-26",
+        "tma-b-27",
+        "tma-b-28",
+        "tma-b-29",
+        "tma-b-30",
+        "tma-b-31"
+      ],
+      "reads": [],
+      "writes": [],
+      "durationMs": 230,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "等待 TMA 完成 · A / B 已到 SMEM",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L315-L319"
+        }
+      ]
+    },
+    {
+      "id": "mma-0",
+      "label": "tcgen05.mma · K16 · 1/4",
+      "kind": "compute",
+      "resource": "tensor",
+      "after": [
+        "tma-wait"
+      ],
+      "reads": [
+        {
+          "version": "smem-a",
+          "bytes": 4096,
+          "offsetBytes": 0
+        },
+        {
+          "version": "smem-b",
+          "bytes": 8192,
+          "offsetBytes": 0
+        }
+      ],
+      "writes": [
+        {
+          "version": "acc-0",
+          "bytes": 131072,
+          "offsetBytes": 0
+        }
+      ],
+      "durationMs": 620,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "tcgen05.mma · K16 · 1/4",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L322-L328"
+        }
+      ]
+    },
+    {
+      "id": "mma-1",
+      "label": "tcgen05.mma · K16 · 2/4",
+      "kind": "compute",
+      "resource": "tensor",
+      "after": [
+        "mma-0"
+      ],
+      "reads": [
+        {
+          "version": "smem-a",
+          "bytes": 4096,
+          "offsetBytes": 4096
+        },
+        {
+          "version": "smem-b",
+          "bytes": 8192,
+          "offsetBytes": 8192
+        },
+        {
+          "version": "acc-0",
+          "bytes": 131072,
+          "offsetBytes": 0
+        }
+      ],
+      "writes": [
+        {
+          "version": "acc-1",
+          "bytes": 131072,
+          "offsetBytes": 0
+        }
+      ],
+      "durationMs": 620,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "tcgen05.mma · K16 · 2/4",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L322-L328"
+        }
+      ]
+    },
+    {
+      "id": "mma-2",
+      "label": "tcgen05.mma · K16 · 3/4",
+      "kind": "compute",
+      "resource": "tensor",
+      "after": [
+        "mma-1"
+      ],
+      "reads": [
+        {
+          "version": "smem-a",
+          "bytes": 4096,
+          "offsetBytes": 8192
+        },
+        {
+          "version": "smem-b",
+          "bytes": 8192,
+          "offsetBytes": 16384
+        },
+        {
+          "version": "acc-1",
+          "bytes": 131072,
+          "offsetBytes": 0
+        }
+      ],
+      "writes": [
+        {
+          "version": "acc-2",
+          "bytes": 131072,
+          "offsetBytes": 0
+        }
+      ],
+      "durationMs": 620,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "tcgen05.mma · K16 · 3/4",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L322-L328"
+        }
+      ]
+    },
+    {
+      "id": "mma-3",
+      "label": "tcgen05.mma · K16 · 4/4",
+      "kind": "compute",
+      "resource": "tensor",
+      "after": [
+        "mma-2"
+      ],
+      "reads": [
+        {
+          "version": "smem-a",
+          "bytes": 4096,
+          "offsetBytes": 12288
+        },
+        {
+          "version": "smem-b",
+          "bytes": 8192,
+          "offsetBytes": 24576
+        },
+        {
+          "version": "acc-2",
+          "bytes": 131072,
+          "offsetBytes": 0
+        }
+      ],
+      "writes": [
+        {
+          "version": "acc-3",
+          "bytes": 131072,
+          "offsetBytes": 0
+        }
+      ],
+      "durationMs": 620,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "tcgen05.mma · K16 · 4/4",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L322-L328"
+        }
+      ]
+    },
+    {
+      "id": "mma-commit",
+      "label": "umma_arrive · 提交 MMA 完成信号",
+      "kind": "sync",
+      "resource": "sync",
+      "after": [
+        "mma-3"
+      ],
+      "reads": [],
+      "writes": [],
+      "durationMs": 230,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "umma_arrive · 提交 MMA 完成信号",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L329-L333"
+        }
+      ]
+    },
+    {
+      "id": "mma-wait",
+      "label": "等待 MMA 完成 · TMEM 累加器可读",
+      "kind": "sync",
+      "resource": "sync",
+      "after": [
+        "mma-commit"
+      ],
+      "reads": [],
+      "writes": [],
+      "durationMs": 230,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "等待 MMA 完成 · TMEM 累加器可读",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L334-L337"
+        }
+      ]
+    },
+    {
+      "id": "lsu-c",
+      "label": "ld.global · C 分片 · 128 B",
+      "kind": "transfer",
+      "resource": "lsu",
+      "after": [
+        "mma-wait"
+      ],
+      "reads": [
+        {
+          "version": "gm-c",
+          "bytes": 128,
+          "offsetBytes": 0
+        }
+      ],
+      "writes": [
+        {
+          "version": "rf-c",
+          "bytes": 128,
+          "offsetBytes": 0
+        }
+      ],
+      "durationMs": 620,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "ld.global · C 分片 · 128 B",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L342-L348"
+        }
+      ]
+    },
+    {
+      "id": "tmem-load",
+      "label": "tcgen05.ld · 32×32b · 128 B",
+      "kind": "transfer",
+      "resource": "tmem-ls",
+      "after": [
+        "lsu-c"
+      ],
+      "reads": [
+        {
+          "version": "acc-3",
+          "bytes": 128,
+          "offsetBytes": 0
+        }
+      ],
+      "writes": [
+        {
+          "version": "rf-acc",
+          "bytes": 128,
+          "offsetBytes": 0
+        }
+      ],
+      "durationMs": 620,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "tcgen05.ld · 32×32b · 128 B",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L349-L355"
+        }
+      ]
+    },
+    {
+      "id": "tmem-load-wait",
+      "label": "tcgen05.wait::ld · RF 就绪",
+      "kind": "sync",
+      "resource": "sync",
+      "after": [
+        "tmem-load"
+      ],
+      "reads": [],
+      "writes": [],
+      "durationMs": 230,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "tcgen05.wait::ld · RF 就绪",
+          "url": "https://docs.nvidia.com/cuda/archive/13.0.3/parallel-thread-execution/index.html#tcgen05-instructions-tcgen05-wait"
+        }
+      ]
+    },
+    {
+      "id": "axpby",
+      "label": "axpby · D = α × Acc + β × C",
+      "kind": "compute",
+      "resource": "cuda",
+      "after": [
+        "tmem-load-wait"
+      ],
+      "reads": [
+        {
+          "version": "rf-acc",
+          "bytes": 128,
+          "offsetBytes": 0
+        },
+        {
+          "version": "rf-c",
+          "bytes": 128,
+          "offsetBytes": 0
+        }
+      ],
+      "writes": [
+        {
+          "version": "rf-d",
+          "bytes": 128,
+          "offsetBytes": 0
+        }
+      ],
+      "durationMs": 720,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "axpby · D = α × Acc + β × C",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L357-L358"
+        }
+      ]
+    },
+    {
+      "id": "lsu-d",
+      "label": "st.global · D 分片 · 128 B",
+      "kind": "transfer",
+      "resource": "lsu",
+      "after": [
+        "axpby"
+      ],
+      "reads": [
+        {
+          "version": "rf-d",
+          "bytes": 128,
+          "offsetBytes": 0
+        }
+      ],
+      "writes": [
+        {
+          "version": "gm-d",
+          "bytes": 128,
+          "offsetBytes": 0
+        }
+      ],
+      "durationMs": 620,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "st.global · D 分片 · 128 B",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L359-L360"
+        }
+      ]
+    },
+    {
+      "id": "cta-done",
+      "label": "CTA 同步 · epilogue 结束",
+      "kind": "sync",
+      "resource": "sync",
+      "after": [
+        "lsu-d"
+      ],
+      "reads": [],
+      "writes": [],
+      "durationMs": 230,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "CTA 同步 · epilogue 结束",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L362"
+        }
+      ]
+    },
+    {
+      "id": "tmem-free",
+      "label": "warp 0 释放分配权与 512 列 TMEM",
+      "kind": "release",
+      "after": [
+        "cta-done"
+      ],
+      "reads": [],
+      "writes": [],
+      "durationMs": 350,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "warp 0 释放分配权与 512 列 TMEM",
+          "url": "https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L364-L369"
+        }
+      ],
+      "releases": [
+        "acc-3"
+      ]
+    }
+  ],
+  "checkpoints": [
+    {
+      "label": "TMEM 已分配",
+      "timeMs": 230
+    },
+    {
+      "label": "A / B 已到 SMEM",
+      "timeMs": 4040
+    },
+    {
+      "label": "TMEM 累加器可读",
+      "timeMs": 6980
+    },
+    {
+      "label": "累加分片已到 RF",
+      "timeMs": 8450
+    },
+    {
+      "label": "D 分片已写回",
+      "timeMs": 9790
+    },
+    {
+      "label": "TMEM 已释放",
+      "timeMs": 10370
+    }
+  ]
+}

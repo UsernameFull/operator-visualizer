@@ -1,6 +1,6 @@
 ﻿# 算子执行过程可视化
 
-**Operator Visualizer 是一个可安装的 Agent Skill。** 把你自己的算子源码、伪代码或阶段表交给 Agent，并从 Ascend A3、Ascend 950、CUDA SM90（H200）中选一款芯片。Agent 编写 Execution DSL v3 JSON，在文件中引用仓库内置的硬件 ID，完成校验并打开可交互的本机回放网页。
+**Operator Visualizer 是一个可安装的 Agent Skill。** 把你自己的算子源码、伪代码或阶段表交给 Agent，并从 Ascend A3、Ascend 950、NVIDIA H200（SM90）和 NVIDIA B200（SM100）中选一款芯片。Agent 编写 Execution DSL v3 JSON，在文件中引用仓库内置的硬件 ID，完成校验并打开可交互的本机回放网页。
 
 [安装 Skill](https://github.com/UsernameFull/operator-visualizer/tree/main/skills/operator-visualizer) · [在线演示](https://usernamefull.github.io/operator-visualizer/) · [第三方许可](observable/src/third-party-notices.md)
 
@@ -31,6 +31,14 @@ Agent 使用固定提交的共享引擎，由 Git 和 Node.js 24 LTS 准备依�
 6 个小算子方案均在 A3 上展开。Vector Add 支持双缓冲、单缓冲、原位复用与小 tile 四个方案，Exp 为双缓冲方案，Reduce Sum 按 tile 求和。Add 默认双缓冲为 3 × 4 KiB，小 tile 为 6 × 2 KiB，每输入均为 3072 个 FP32。两者的 GM 读取均为 24 KiB、写入均为 12 KiB，双缓冲 UB 固定分配分别为 24 / 12 KiB。
 
 硬件组成、容量、通路及布局由 `hardware/*.json` 提供。执行 JSON 描述数据位置、字节范围和程序事件。Profile 页提供独立的历史实测时间线和本地导入。
+
+在“硬件数据通路”下可选择三份演示。上游依据、字节口径和视图范围见[硬件单元清单](docs/hardware-inventory.md)。
+
+| 硬件 ID | 演示 |
+| --- | --- |
+| `ascend-950` | 两路 AIV 各在 SIMD RF 中复用 decay，然后写回 UB |
+| `cuda-sm90` | H200 一 warp FP32 加常量，经普通 LSU 读写全局地址 |
+| `cuda-sm100-b200` | B200 单 CTA 的 TMA + 四条 `tcgen05.mma`，TMEM 写完整累加 tile，epilogue 回放一个 32×1 分片 |
 
 ## 独立项目与源码快照
 
@@ -64,31 +72,32 @@ npm run build
 
 | 路径 | 内容 |
 | --- | --- |
-| `./` | 算子演示。KDA 三种方案、Add 四种方案、Exp、Reduce Sum。 |
+| `./` | 算子演示。KDA、Add、Exp、Reduce Sum 与三份硬件数据通路方案。 |
 | `./profile.html` | 历史 A3 实测时间线。可导入本地 CSV / Chrome trace JSON 文件或粘贴文本。 |
 
 播放器支持播放、暂停、倍速、时间拖动和事件跳转。Add 双缓冲的三个检查点为启动 **500 ms**、三路并行 **3300 ms**、最后写回 **9325 ms**，均为演示时间。在 3300 ms，MTE2 加载 tile 2、Vector 计算 tile 1、MTE3 写回 tile 0；这三份数据使用不同的固定槽，复用受生命周期依赖保护。
 
 点击或悬停槽位可查看版本、tile、形状、字节范围、有效与保留空间及覆盖保护。事件检查器显示读写范围、依赖和依据。硬件图、时间线、槽位检查、事件详情和方案对比分为独立面板；默认只展开硬件图，其余按需展开。点击标题折叠，拖动面板标题调整顺序，也可使用标题右侧的上下移动按钮。面板排列与折叠状态保存在本机浏览器中，切换算子或重新访问时恢复；存储不可用时仍可正常操作。
 
-页面采用白底、细边框、紧凑工具栏和彩色容量格。图始终画完整的硬件结构：左侧 GM / L2、上方紫色 AIC、下方两个绿色 AIV，该芯片的全部存储与计算单元，以及全部已登记的数据通路。某个阶段或小算子用不到的单元保持空闲卡片，用不到的通路保持虚线，都不隐藏、不缩小结构。每条通路在 `hardware/*.json` 里带 `bandwidth` 类别（Bytes/cycle，官方表格或标注来源的假设）；工具栏的“示意速度 / 真实带宽”下拉只在显示层面切换移动点速度，真实带宽模式下 GM/L2 通路按最慢基准 1×、片上通路按比例更快，调度和字节计量都不变。`workspace.css` 与 `workspace-header.js` 管理页面壳，`workspace-panels.js` / `workspace-panels.css` 管理折叠与排序，`execution.css` 和 `profile.css` 管理各页内容。拖动移动原有面板 DOM，保留当前播放位置、选择与监听器；计算单元颜色和数据字节继续来自同一份事件计划。
+页面采用白底、细边框、紧凑工具栏和彩色容量格。图始终画完整的硬件结构：左侧 GM / L2、上方紫色 AIC、下方两个绿色 AIV，该芯片的全部存储与计算单元，以及全部已登记的数据通路。某个阶段或小算子用不到的单元保持空闲卡片，用不到的通路保持虚线，都不隐藏、不缩小结构。每条通路在 `hardware/*.json` 里带 `bandwidth` 类别（Bytes/cycle，官方表格或标注来源的假设）；工具栏的“示意速度 / 按带宽比例”下拉切换移动点速度。带宽比例使用硬件文档中的官方值或演示假设，悬停通路可查看依据。`workspace.css` 与 `workspace-header.js` 管理页面壳，`workspace-panels.js` / `workspace-panels.css` 管理折叠与排序，`execution.css` 和 `profile.css` 管理各页内容。拖动移动原有面板 DOM，保留当前播放位置、选择与监听器；计算单元颜色和数据字节继续来自同一份事件计划。
 
 ## 代码结构
 
 ```text
 operator-visualizer/
   examples/
-    executions/                  Execution DSL v3：6 个小算子方案、8 个 KDA 阶段
+    executions/                  Execution DSL v3：6 个小算子、8 个 KDA 阶段和 3 个数据通路方案
     profiles/                    独立的历史 kernel-profile 数据
   hardware/
     ascend-a3.json               Hardware DSL v1：单元、容量、连线与视图布局
     ascend-950.json
     cuda-sm90.json              CUDA SM90（H200）：HBM/L2、SMEM、RF、Tensor Core、TMA、LSU
+    cuda-sm100-b200.json        CUDA SM100（B200）：独立 TMEM 与 tcgen05 路径
   scripts/
     build-execution-examples.mjs  开发时展开小算子算法、缓冲和依赖，产出纯 JSON
     build-kda-full.mjs            生成 A3 / 950 各三个完整默认阶段并校验 GM 交接
     kda-full/                    Pre-Gram、Solve / WU、K2 阶段生成器与共享构建助手
-    cuda/                        CUDA SM90（H200）的 kernel1/kernel2 阶段生成器
+    cuda/                        CUDA SM90 KDA 阶段和 B200 数据通路生成器
     import-profile.mjs           导入 kernel CSV / Chrome trace，保留来源与选择
     check.mjs                    统一校验硬件文档、执行计划与 profile
   observable/
@@ -189,7 +198,7 @@ A3 K2 的 S16、D1–D4 和残差通过 GM 交接；950 默认 K2 direct C/V 使
 
 旧的两个 C/V 回归片段（`kda-a3-cv.json` / `kda-950-cv.json`）已删除：它们只覆盖一个 chunk 且止于 H0 phase2，完整阶段数据已由 `kda-*-pregram/solve/recurrence.json` 覆盖。
 
-视图的 `width`/`height` 可以省略，画布按内容自动计算：不同芯片、不同阶段不要求同尺寸，排布按算法的数据流组织而不是固定网格。完整单元清单（含 BT / FP / SIMD RF / SIMT RF / SSBuffer / L2 及官方出处）见 [hardware-inventory.md](docs/hardware-inventory.md)；`hardware/ascend-a3.json` 与 `ascend-950.json` 是唯一的硬件事实源：单元、容量、格大小、片外标记、数据通路与视图布局都在这里。容量与有向通路来自固定官方提交 `cann/asc-devkit@db86c75495b5d041b217977e24030960f4f2178e`；按已选范围略去 L2，网格表达已公开容量，不以空白架构图推测数据占用。固定版架构参考及上游文件校验和见 [CANN 官方参考](docs/references/README.md)。
+视图的 `width`/`height` 可以省略，画布按内容自动计算：不同芯片、不同阶段不要求同尺寸，排布按算法的数据流组织而不是固定网格。完整单元清单、视图范围及官方出处见 [hardware-inventory.md](docs/hardware-inventory.md)；`hardware/*.json` 定义每个芯片的硬件视图：单元、容量、格大小、片外标记、数据通路与视图布局都在这里。Ascend 容量与有向通路参考固定官方提交 `cann/asc-devkit@db86c75495b5d041b217977e24030960f4f2178e`；按已选范围略去 L2，网格表达已公开容量，不以空白架构图推测数据占用。固定版架构参考及上游文件校验和见 [CANN 官方参考](docs/references/README.md)。
 
 BT 存储 Cube bias，FP / Fixpipe Buffer 提供随路量化及 ReLU 参数；当前 KDA 未显式使用这两个参数区，因此不构造活动流或占用。
 

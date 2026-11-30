@@ -1,0 +1,195 @@
+{
+  "version": 3,
+  "kind": "execution",
+  "id": "h200-lsu-vector-add",
+  "title": "H200 · LSU FP32 Warp Add",
+  "hardware": "cuda-sm90",
+  "timeBasis": "demo",
+  "subtitle": "H200 · 一个 warp（32 lanes）· FP32 · 演示时间",
+  "description": "一个 warp 把 32 个连续 FP32 元素载入寄存器，逐元素加 1，再由普通全局访存指令写回。",
+  "notes": [
+    "PTX 教学示例。两个 LSU 事件各表示 32 lanes × 4 B 的逻辑数据。寄存器分配和时长用于演示。",
+    "HBM / L2 是逻辑全局端点。缓存命中、合并事务、L1 或 DRAM 实际流量未建模。"
+  ],
+  "tensors": [
+    {
+      "id": "x",
+      "label": "X",
+      "dtype": "FP32",
+      "shape": [
+        32
+      ],
+      "color": "#3180b6"
+    },
+    {
+      "id": "z",
+      "label": "Z",
+      "dtype": "FP32",
+      "shape": [
+        32
+      ],
+      "color": "#0e805d"
+    }
+  ],
+  "slots": [
+    {
+      "id": "hbm-x",
+      "memory": "hbm",
+      "offsetBytes": 0,
+      "bytes": 128,
+      "label": "X",
+      "allocation": "logical"
+    },
+    {
+      "id": "hbm-z",
+      "memory": "hbm",
+      "offsetBytes": 2048,
+      "bytes": 128,
+      "label": "Z",
+      "allocation": "logical"
+    },
+    {
+      "id": "rf-x",
+      "memory": "rf",
+      "offsetBytes": 0,
+      "bytes": 128,
+      "label": "X",
+      "allocation": "logical"
+    },
+    {
+      "id": "rf-z",
+      "memory": "rf",
+      "offsetBytes": 2048,
+      "bytes": 128,
+      "label": "Z",
+      "allocation": "logical"
+    }
+  ],
+  "versions": [
+    {
+      "id": "hbm-x",
+      "tensor": "x",
+      "slot": "hbm-x",
+      "initial": true
+    },
+    {
+      "id": "hbm-z",
+      "tensor": "z",
+      "slot": "hbm-z"
+    },
+    {
+      "id": "rf-x",
+      "tensor": "x",
+      "slot": "rf-x"
+    },
+    {
+      "id": "rf-z",
+      "tensor": "z",
+      "slot": "rf-z"
+    }
+  ],
+  "events": [
+    {
+      "id": "load-x",
+      "label": "ld.global.f32 · X",
+      "kind": "transfer",
+      "resource": "lsu",
+      "after": [],
+      "reads": [
+        {
+          "version": "hbm-x",
+          "bytes": 128
+        }
+      ],
+      "writes": [
+        {
+          "version": "rf-x",
+          "bytes": 128
+        }
+      ],
+      "durationMs": 700,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "PTX ld.global",
+          "url": "https://docs.nvidia.com/cuda/archive/13.0.3/parallel-thread-execution/index.html#data-movement-and-conversion-instructions-ld"
+        }
+      ]
+    },
+    {
+      "id": "add",
+      "label": "add.f32 · Z = X + 1",
+      "kind": "compute",
+      "resource": "cuda",
+      "after": [
+        "load-x"
+      ],
+      "reads": [
+        {
+          "version": "rf-x",
+          "bytes": 128
+        }
+      ],
+      "writes": [
+        {
+          "version": "rf-z",
+          "bytes": 128
+        }
+      ],
+      "durationMs": 800,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "PTX add.f32",
+          "url": "https://docs.nvidia.com/cuda/archive/13.0.3/parallel-thread-execution/index.html#floating-point-instructions-add"
+        }
+      ]
+    },
+    {
+      "id": "store-z",
+      "label": "st.global.f32 · Z",
+      "kind": "transfer",
+      "resource": "lsu",
+      "after": [
+        "add"
+      ],
+      "reads": [
+        {
+          "version": "rf-z",
+          "bytes": 128
+        }
+      ],
+      "writes": [
+        {
+          "version": "hbm-z",
+          "bytes": 128
+        }
+      ],
+      "durationMs": 700,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "PTX st.global",
+          "url": "https://docs.nvidia.com/cuda/archive/13.0.3/parallel-thread-execution/index.html#data-movement-and-conversion-instructions-st"
+        }
+      ]
+    }
+  ],
+  "checkpoints": [
+    {
+      "label": "X 已载入 RF",
+      "timeMs": 700
+    },
+    {
+      "label": "Z 已计算",
+      "timeMs": 1500
+    },
+    {
+      "label": "Z 已写回全局内存",
+      "timeMs": 2200
+    }
+  ],
+  "metadata": {
+    "scope": "H200 · 一个 warp（32 lanes）· FP32 · 演示时间"
+  }
+}

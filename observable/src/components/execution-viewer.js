@@ -292,11 +292,15 @@ function architecture(plan, colorFor, hardwareView={}, hardware) {
       const text=svgNode('text',{x,y:y+(used?(isTransfer?-2:4):0),'text-anchor':'middle','font-size':used?(isTransfer?14:11):(isTransfer?12:10),'font-weight':used?(isTransfer?700:500):500,fill:used?'#30413a':'#7f8c96','paint-order':'stroke',stroke:used?'none':'#fff','stroke-width':used?0:3,'stroke-linejoin':'round'});text.textContent=label;group.append(text);
       if(isTransfer&&used){status=svgNode('text',{x,y:y+12,'text-anchor':'middle','font-size':9,fill:'#6d7d74'});group.append(status);}
     }
-    const tip=svgNode('title');tip.textContent=`${resource?.label??link.resource}：${link.from} → ${link.to}；${used?'本执行方案使用的数据通路':'本执行未使用该通路'}`;path.append(tip);
+    const rate=hardware.bandwidths[config.bandwidth];
+    const tip=svgNode('title');tip.textContent=[
+      `${resource?.label??link.resource}：${link.from} → ${link.to} · ${used?'本执行方案使用的数据通路':'本执行未使用该通路'}`,
+      rate&&`${rate.bytesPerCycle} B/cycle · ${rate.basis==='official'?'官方':'演示假设'} · ${rate.source}`
+    ].filter(Boolean).join('\n');path.append(tip);
     linkNodes.set(link.id,{...link,points,path,color,status,box,eventIds:new Set(link.eventIds),idle:!used});
   }
   if(!gmLayout||gmLayout.y<90){const title=svgNode('text',{x:28,y:34,'font-size':18,'font-weight':600,fill:'#243b4b'});title.textContent=hardwareView.title??'存储与执行单元的数据关系';svg.append(title);}
-  if(topology.controls.length){const control=svgNode('text',{x:1570,y:gmLayout?.y>=90?47:34,'text-anchor':'end','font-size':12,fill:'#667c8a'});control.textContent='核间 flag / 局部完成：控制依赖，见事件检查器';svg.append(control);}
+  if(topology.controls.length){const control=svgNode('text',{x:hardwareView.width-28,y:gmLayout?.y>=90?47:34,'text-anchor':'end','font-size':12,fill:'#667c8a'});control.textContent='同步控制依赖见事件检查器';svg.append(control);}
   const flow=svgNode('g',{'aria-label':'搬运与计算输入输出：每个移动点代表最多 1 KiB，颜色对应 tensor','data-flow-layer':'packets'});svg.append(flow);
   return {svg,slotNodes,anchors,resourceNodes,flow,colorFor,showSlot,memoryRects,linkNodes,flowIndex:compileFlowPackets(plan),speedById:linkSpeedMap(hardware,hardwareView)};
 }
@@ -396,8 +400,8 @@ export function executionViewer(spec,{invalidation,comparisons=[],loadSource,loa
   const speed=element('select');speed.setAttribute('aria-label','播放速度');for(const value of [.25,.5,1,2,4]){const option=element('option',null,`${value}×`);option.value=value;option.selected=value===1;speed.append(option);}
   if([.25,.5,1,2,4].includes(initialSpeed))speed.value=String(initialSpeed);
   const wireSpeed=element('select');wireSpeed.className='ev-wire-mode';wireSpeed.setAttribute('aria-label','线上传输速度');
-  for(const [value,text] of [['demo','示意速度'],['real','真实带宽']]){const option=element('option',null,text);option.value=value;wireSpeed.append(option);}
-  wireSpeed.title='示意速度：所有通路等速；真实带宽：移动点按硬件文档记录的 Bytes/cycle 比例，GM/L2 通路明显慢于片上通路';
+  for(const [value,text] of [['demo','示意速度'],['real','按带宽比例']]){const option=element('option',null,text);option.value=value;wireSpeed.append(option);}
+  wireSpeed.title='按带宽比例播放时，移动点速度使用硬件文档中的官方值或演示假设。悬停通路可查看依据。';
   wireSpeed.addEventListener('change',()=>{view.flowMode=wireSpeed.value;render();});
   const timeLabel=element('output','ev-time'),confidence=element('span','ev-confidence',`${basis[plan.timeBasis]??'逐事件标注'} · 时间不代表硬件性能`);
   controls.append(play,restart,previous,next,slider,timeLabel,speed,wireSpeed);transport.append(controls);root.append(transport);

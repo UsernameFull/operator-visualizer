@@ -49,9 +49,9 @@ const operator = view(variantPicker);
 const scope = document.createElement("span");
 scope.className = "workspace-scope";
 scope.textContent = project ? [operator.hardwareLabel, operator.scope].filter(Boolean).join(" · ")
-  : operator.id.startsWith("kda-cuda") ? "CUDA SM90 · CHUNK 16 × D 128 · FP32 初末态 · 一个 CTA · 演示时间" : operatorGroup.id === "kda"
+  : operator.scope ?? (operator.id.startsWith("kda-cuda") ? "CUDA SM90 · CHUNK 16 × D 128 · FP32 初末态 · 一个 CTA · 演示时间" : operatorGroup.id === "kda"
   ? "完整流程 · M64 / D128 · 2 head 槽 × 2 chunk · 演示时间"
-  : "A3 · 代表核组 1 AIC + 2 AIV · 仅 AIV 0 工作 · 演示时间";
+  : "A3 · 代表核组 1 AIC + 2 AIV · 仅 AIV 0 工作 · 演示时间");
 display(scope);
 ```
 

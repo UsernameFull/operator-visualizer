@@ -141,7 +141,7 @@ export function executionPickerGroups(specs, workflows) {
   const entries = new Map();
   for (const {id, title, hardware, comparisonGroup, metadata} of specs) {
     if (entries.has(id)) throw new Error('Duplicate execution id ' + id);
-    entries.set(id, {id, title, hardware, comparisonGroup, stage: metadata?.stage});
+    entries.set(id, {id, title, hardware, comparisonGroup, stage: metadata?.stage, scope: metadata?.scope});
   }
   function entry(id) {
     if (!entries.has(id)) throw new Error('Missing execution attachment ' + id);
@@ -167,7 +167,13 @@ export function executionPickerGroups(specs, workflows) {
       ['vector-add-inplace','原位复用 · 3 × 4 KiB']
     ].map(([id,label]) => ({...entry(id), label}))},
     {id:'exp', label:'Exp', variants:[{...entry('exp-double'), label:'双缓冲 · Exp'}]},
-    {id:'reduce', label:'Reduce Sum', variants:[{...entry('reduce-sum'), label:'按 Tile 求和'}]}
+    {id:'reduce', label:'Reduce Sum', variants:[{...entry('reduce-sum'), label:'按 Tile 求和'}]},
+    {id:'data-paths', label:'硬件数据通路', variants:[
+      'ascend-950-vf-reuse', 'h200-lsu-vector-add', 'b200-tcgen05-mma'
+    ].map(id => {
+      const spec = entry(id);
+      return {...spec, label:spec.title};
+    })}
   ];
 }
 

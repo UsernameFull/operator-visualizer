@@ -1,0 +1,1050 @@
+{
+  "version": 3,
+  "kind": "execution",
+  "id": "ascend-950-vf-reuse",
+  "title": "Ascend 950 · SIMD VF 寄存器复用",
+  "hardware": "ascend-950",
+  "timeBasis": "demo",
+  "subtitle": "950PR / 950DT · 两个 AIV，各取两行 × 64 FP32 · 演示时间",
+  "description": "每个 AIV 载入一次 decay，在寄存器内跨两行复用。每行分别用 Mul 和 Add 更新 state，再写回 UB。",
+  "notes": [
+    "UpdateStateVF 固定源码中一个 part 的前两行。每个 AIV 演示 256 B decay 和每行 256 B state / delta，两个 AIV 的 UB 与 RF 均各自独立。",
+    "每路 UB→RF 1,280 B，RF→UB 512 B，范围限于 VF。槽位和调度用于回放，编译器寄存器分配、spill、物理带宽及实机性能未测。",
+    "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L39-L57",
+    "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md#L94-L102"
+  ],
+  "metadata": {
+    "scope": "两个 AIV · 每路两行 × 64 FP32 · UB 内起止 · 演示时间"
+  },
+  "tensors": [
+    {
+      "id": "decay",
+      "label": "decay",
+      "dtype": "FP32",
+      "shape": [
+        64
+      ],
+      "color": "#b17324"
+    },
+    {
+      "id": "state",
+      "label": "state",
+      "dtype": "FP32",
+      "shape": [
+        64
+      ],
+      "color": "#3180b6"
+    },
+    {
+      "id": "delta",
+      "label": "delta",
+      "dtype": "FP32",
+      "shape": [
+        64
+      ],
+      "color": "#6e56a8"
+    },
+    {
+      "id": "scaled",
+      "label": "scaled",
+      "dtype": "FP32",
+      "shape": [
+        64
+      ],
+      "color": "#276f9b"
+    },
+    {
+      "id": "updated",
+      "label": "updated",
+      "dtype": "FP32",
+      "shape": [
+        64
+      ],
+      "color": "#0e805d"
+    }
+  ],
+  "slots": [
+    {
+      "id": "aiv0-ub-decay",
+      "memory": "ub0",
+      "offsetBytes": 0,
+      "bytes": 256,
+      "label": "ub-decay",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv0-rf-decay",
+      "memory": "simd-rf0",
+      "offsetBytes": 0,
+      "bytes": 256,
+      "label": "rf-decay",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv0-rf-state",
+      "memory": "simd-rf0",
+      "offsetBytes": 1024,
+      "bytes": 256,
+      "label": "rf-state",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv0-rf-delta",
+      "memory": "simd-rf0",
+      "offsetBytes": 2048,
+      "bytes": 256,
+      "label": "rf-delta",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv0-ub-state-0",
+      "memory": "ub0",
+      "offsetBytes": 256,
+      "bytes": 256,
+      "label": "ub-state-0",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv0-ub-delta-0",
+      "memory": "ub0",
+      "offsetBytes": 512,
+      "bytes": 256,
+      "label": "ub-delta-0",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv0-ub-state-1",
+      "memory": "ub0",
+      "offsetBytes": 768,
+      "bytes": 256,
+      "label": "ub-state-1",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv0-ub-delta-1",
+      "memory": "ub0",
+      "offsetBytes": 1024,
+      "bytes": 256,
+      "label": "ub-delta-1",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv1-ub-decay",
+      "memory": "ub1",
+      "offsetBytes": 0,
+      "bytes": 256,
+      "label": "ub-decay",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv1-rf-decay",
+      "memory": "simd-rf1",
+      "offsetBytes": 0,
+      "bytes": 256,
+      "label": "rf-decay",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv1-rf-state",
+      "memory": "simd-rf1",
+      "offsetBytes": 1024,
+      "bytes": 256,
+      "label": "rf-state",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv1-rf-delta",
+      "memory": "simd-rf1",
+      "offsetBytes": 2048,
+      "bytes": 256,
+      "label": "rf-delta",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv1-ub-state-0",
+      "memory": "ub1",
+      "offsetBytes": 256,
+      "bytes": 256,
+      "label": "ub-state-0",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv1-ub-delta-0",
+      "memory": "ub1",
+      "offsetBytes": 512,
+      "bytes": 256,
+      "label": "ub-delta-0",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv1-ub-state-1",
+      "memory": "ub1",
+      "offsetBytes": 768,
+      "bytes": 256,
+      "label": "ub-state-1",
+      "allocation": "logical"
+    },
+    {
+      "id": "aiv1-ub-delta-1",
+      "memory": "ub1",
+      "offsetBytes": 1024,
+      "bytes": 256,
+      "label": "ub-delta-1",
+      "allocation": "logical"
+    }
+  ],
+  "versions": [
+    {
+      "id": "aiv0-ub-decay",
+      "tensor": "decay",
+      "slot": "aiv0-ub-decay",
+      "initial": true
+    },
+    {
+      "id": "aiv0-rf-decay",
+      "tensor": "decay",
+      "slot": "aiv0-rf-decay"
+    },
+    {
+      "id": "aiv0-ub-state-0-in",
+      "tensor": "state",
+      "slot": "aiv0-ub-state-0",
+      "initial": true
+    },
+    {
+      "id": "aiv0-ub-delta-0",
+      "tensor": "delta",
+      "slot": "aiv0-ub-delta-0",
+      "initial": true
+    },
+    {
+      "id": "aiv0-rf-state-row-0",
+      "tensor": "state",
+      "slot": "aiv0-rf-state"
+    },
+    {
+      "id": "aiv0-rf-delta-row-0",
+      "tensor": "delta",
+      "slot": "aiv0-rf-delta"
+    },
+    {
+      "id": "aiv0-rf-state-scaled-0",
+      "tensor": "scaled",
+      "slot": "aiv0-rf-state"
+    },
+    {
+      "id": "aiv0-rf-state-updated-0",
+      "tensor": "updated",
+      "slot": "aiv0-rf-state"
+    },
+    {
+      "id": "aiv0-ub-state-0-out",
+      "tensor": "updated",
+      "slot": "aiv0-ub-state-0"
+    },
+    {
+      "id": "aiv0-ub-state-1-in",
+      "tensor": "state",
+      "slot": "aiv0-ub-state-1",
+      "initial": true
+    },
+    {
+      "id": "aiv0-ub-delta-1",
+      "tensor": "delta",
+      "slot": "aiv0-ub-delta-1",
+      "initial": true
+    },
+    {
+      "id": "aiv0-rf-state-row-1",
+      "tensor": "state",
+      "slot": "aiv0-rf-state"
+    },
+    {
+      "id": "aiv0-rf-delta-row-1",
+      "tensor": "delta",
+      "slot": "aiv0-rf-delta"
+    },
+    {
+      "id": "aiv0-rf-state-scaled-1",
+      "tensor": "scaled",
+      "slot": "aiv0-rf-state"
+    },
+    {
+      "id": "aiv0-rf-state-updated-1",
+      "tensor": "updated",
+      "slot": "aiv0-rf-state"
+    },
+    {
+      "id": "aiv0-ub-state-1-out",
+      "tensor": "updated",
+      "slot": "aiv0-ub-state-1"
+    },
+    {
+      "id": "aiv1-ub-decay",
+      "tensor": "decay",
+      "slot": "aiv1-ub-decay",
+      "initial": true
+    },
+    {
+      "id": "aiv1-rf-decay",
+      "tensor": "decay",
+      "slot": "aiv1-rf-decay"
+    },
+    {
+      "id": "aiv1-ub-state-0-in",
+      "tensor": "state",
+      "slot": "aiv1-ub-state-0",
+      "initial": true
+    },
+    {
+      "id": "aiv1-ub-delta-0",
+      "tensor": "delta",
+      "slot": "aiv1-ub-delta-0",
+      "initial": true
+    },
+    {
+      "id": "aiv1-rf-state-row-0",
+      "tensor": "state",
+      "slot": "aiv1-rf-state"
+    },
+    {
+      "id": "aiv1-rf-delta-row-0",
+      "tensor": "delta",
+      "slot": "aiv1-rf-delta"
+    },
+    {
+      "id": "aiv1-rf-state-scaled-0",
+      "tensor": "scaled",
+      "slot": "aiv1-rf-state"
+    },
+    {
+      "id": "aiv1-rf-state-updated-0",
+      "tensor": "updated",
+      "slot": "aiv1-rf-state"
+    },
+    {
+      "id": "aiv1-ub-state-0-out",
+      "tensor": "updated",
+      "slot": "aiv1-ub-state-0"
+    },
+    {
+      "id": "aiv1-ub-state-1-in",
+      "tensor": "state",
+      "slot": "aiv1-ub-state-1",
+      "initial": true
+    },
+    {
+      "id": "aiv1-ub-delta-1",
+      "tensor": "delta",
+      "slot": "aiv1-ub-delta-1",
+      "initial": true
+    },
+    {
+      "id": "aiv1-rf-state-row-1",
+      "tensor": "state",
+      "slot": "aiv1-rf-state"
+    },
+    {
+      "id": "aiv1-rf-delta-row-1",
+      "tensor": "delta",
+      "slot": "aiv1-rf-delta"
+    },
+    {
+      "id": "aiv1-rf-state-scaled-1",
+      "tensor": "scaled",
+      "slot": "aiv1-rf-state"
+    },
+    {
+      "id": "aiv1-rf-state-updated-1",
+      "tensor": "updated",
+      "slot": "aiv1-rf-state"
+    },
+    {
+      "id": "aiv1-ub-state-1-out",
+      "tensor": "updated",
+      "slot": "aiv1-ub-state-1"
+    }
+  ],
+  "events": [
+    {
+      "id": "aiv0-load-decay",
+      "label": "LoadAlign · decay",
+      "kind": "transfer",
+      "resource": "aiv0-vf-ls",
+      "after": [],
+      "reads": [
+        {
+          "version": "aiv0-ub-decay",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-rf-decay",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 600,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L46"
+        }
+      ]
+    },
+    {
+      "id": "aiv0-load-state-0",
+      "label": "LoadAlign · state · row 0",
+      "kind": "transfer",
+      "resource": "aiv0-vf-ls",
+      "after": [
+        "aiv0-load-decay"
+      ],
+      "reads": [
+        {
+          "version": "aiv0-ub-state-0-in",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-rf-state-row-0",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 500,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L51"
+        }
+      ]
+    },
+    {
+      "id": "aiv0-load-delta-0",
+      "label": "LoadAlign · delta · row 0",
+      "kind": "transfer",
+      "resource": "aiv0-vf-ls",
+      "after": [
+        "aiv0-load-state-0"
+      ],
+      "reads": [
+        {
+          "version": "aiv0-ub-delta-0",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-rf-delta-row-0",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 500,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L52"
+        }
+      ]
+    },
+    {
+      "id": "aiv0-mul-0",
+      "label": "Mul · state × decay",
+      "kind": "compute",
+      "resource": "aiv0",
+      "after": [
+        "aiv0-load-delta-0"
+      ],
+      "reads": [
+        {
+          "version": "aiv0-rf-state-row-0",
+          "bytes": 256
+        },
+        {
+          "version": "aiv0-rf-decay",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-rf-state-scaled-0",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 650,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L53"
+        }
+      ]
+    },
+    {
+      "id": "aiv0-add-0",
+      "label": "Add · scaled + delta",
+      "kind": "compute",
+      "resource": "aiv0",
+      "after": [
+        "aiv0-mul-0"
+      ],
+      "reads": [
+        {
+          "version": "aiv0-rf-state-scaled-0",
+          "bytes": 256
+        },
+        {
+          "version": "aiv0-rf-delta-row-0",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-rf-state-updated-0",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 650,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L54"
+        }
+      ]
+    },
+    {
+      "id": "aiv0-store-0",
+      "label": "StoreAlign · state · row 0",
+      "kind": "transfer",
+      "resource": "aiv0-vf-ls",
+      "after": [
+        "aiv0-add-0"
+      ],
+      "reads": [
+        {
+          "version": "aiv0-rf-state-updated-0",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-ub-state-0-out",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 550,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L55"
+        }
+      ]
+    },
+    {
+      "id": "aiv0-load-state-1",
+      "label": "LoadAlign · state · row 1",
+      "kind": "transfer",
+      "resource": "aiv0-vf-ls",
+      "after": [
+        "aiv0-store-0"
+      ],
+      "reads": [
+        {
+          "version": "aiv0-ub-state-1-in",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-rf-state-row-1",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 500,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L51"
+        }
+      ]
+    },
+    {
+      "id": "aiv0-load-delta-1",
+      "label": "LoadAlign · delta · row 1",
+      "kind": "transfer",
+      "resource": "aiv0-vf-ls",
+      "after": [
+        "aiv0-load-state-1"
+      ],
+      "reads": [
+        {
+          "version": "aiv0-ub-delta-1",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-rf-delta-row-1",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 500,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L52"
+        }
+      ]
+    },
+    {
+      "id": "aiv0-mul-1",
+      "label": "Mul · state × decay",
+      "kind": "compute",
+      "resource": "aiv0",
+      "after": [
+        "aiv0-load-delta-1"
+      ],
+      "reads": [
+        {
+          "version": "aiv0-rf-state-row-1",
+          "bytes": 256
+        },
+        {
+          "version": "aiv0-rf-decay",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-rf-state-scaled-1",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 650,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L53"
+        }
+      ]
+    },
+    {
+      "id": "aiv0-add-1",
+      "label": "Add · scaled + delta",
+      "kind": "compute",
+      "resource": "aiv0",
+      "after": [
+        "aiv0-mul-1"
+      ],
+      "reads": [
+        {
+          "version": "aiv0-rf-state-scaled-1",
+          "bytes": 256
+        },
+        {
+          "version": "aiv0-rf-delta-row-1",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-rf-state-updated-1",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 650,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L54"
+        }
+      ]
+    },
+    {
+      "id": "aiv0-store-1",
+      "label": "StoreAlign · state · row 1",
+      "kind": "transfer",
+      "resource": "aiv0-vf-ls",
+      "after": [
+        "aiv0-add-1"
+      ],
+      "reads": [
+        {
+          "version": "aiv0-rf-state-updated-1",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv0-ub-state-1-out",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 550,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L55"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-load-decay",
+      "label": "LoadAlign · decay",
+      "kind": "transfer",
+      "resource": "aiv1-vf-ls",
+      "after": [],
+      "reads": [
+        {
+          "version": "aiv1-ub-decay",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-rf-decay",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 600,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L46"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-load-state-0",
+      "label": "LoadAlign · state · row 0",
+      "kind": "transfer",
+      "resource": "aiv1-vf-ls",
+      "after": [
+        "aiv1-load-decay"
+      ],
+      "reads": [
+        {
+          "version": "aiv1-ub-state-0-in",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-rf-state-row-0",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 500,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L51"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-load-delta-0",
+      "label": "LoadAlign · delta · row 0",
+      "kind": "transfer",
+      "resource": "aiv1-vf-ls",
+      "after": [
+        "aiv1-load-state-0"
+      ],
+      "reads": [
+        {
+          "version": "aiv1-ub-delta-0",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-rf-delta-row-0",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 500,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L52"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-mul-0",
+      "label": "Mul · state × decay",
+      "kind": "compute",
+      "resource": "aiv1",
+      "after": [
+        "aiv1-load-delta-0"
+      ],
+      "reads": [
+        {
+          "version": "aiv1-rf-state-row-0",
+          "bytes": 256
+        },
+        {
+          "version": "aiv1-rf-decay",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-rf-state-scaled-0",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 650,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L53"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-add-0",
+      "label": "Add · scaled + delta",
+      "kind": "compute",
+      "resource": "aiv1",
+      "after": [
+        "aiv1-mul-0"
+      ],
+      "reads": [
+        {
+          "version": "aiv1-rf-state-scaled-0",
+          "bytes": 256
+        },
+        {
+          "version": "aiv1-rf-delta-row-0",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-rf-state-updated-0",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 650,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L54"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-store-0",
+      "label": "StoreAlign · state · row 0",
+      "kind": "transfer",
+      "resource": "aiv1-vf-ls",
+      "after": [
+        "aiv1-add-0"
+      ],
+      "reads": [
+        {
+          "version": "aiv1-rf-state-updated-0",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-ub-state-0-out",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 550,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L55"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-load-state-1",
+      "label": "LoadAlign · state · row 1",
+      "kind": "transfer",
+      "resource": "aiv1-vf-ls",
+      "after": [
+        "aiv1-store-0"
+      ],
+      "reads": [
+        {
+          "version": "aiv1-ub-state-1-in",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-rf-state-row-1",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 500,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L51"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-load-delta-1",
+      "label": "LoadAlign · delta · row 1",
+      "kind": "transfer",
+      "resource": "aiv1-vf-ls",
+      "after": [
+        "aiv1-load-state-1"
+      ],
+      "reads": [
+        {
+          "version": "aiv1-ub-delta-1",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-rf-delta-row-1",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 500,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L52"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-mul-1",
+      "label": "Mul · state × decay",
+      "kind": "compute",
+      "resource": "aiv1",
+      "after": [
+        "aiv1-load-delta-1"
+      ],
+      "reads": [
+        {
+          "version": "aiv1-rf-state-row-1",
+          "bytes": 256
+        },
+        {
+          "version": "aiv1-rf-decay",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-rf-state-scaled-1",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 650,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L53"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-add-1",
+      "label": "Add · scaled + delta",
+      "kind": "compute",
+      "resource": "aiv1",
+      "after": [
+        "aiv1-mul-1"
+      ],
+      "reads": [
+        {
+          "version": "aiv1-rf-state-scaled-1",
+          "bytes": 256
+        },
+        {
+          "version": "aiv1-rf-delta-row-1",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-rf-state-updated-1",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 650,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L54"
+        }
+      ]
+    },
+    {
+      "id": "aiv1-store-1",
+      "label": "StoreAlign · state · row 1",
+      "kind": "transfer",
+      "resource": "aiv1-vf-ls",
+      "after": [
+        "aiv1-add-1"
+      ],
+      "reads": [
+        {
+          "version": "aiv1-rf-state-updated-1",
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "aiv1-ub-state-1-out",
+          "bytes": 256
+        }
+      ],
+      "durationMs": 550,
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "FlashKDA UpdateStateVF",
+          "url": "https://github.com/Ascend/FlashKDA/blob/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2/flash_kda_npu/csrc/ascendc950/state.h#L55"
+        }
+      ]
+    }
+  ],
+  "checkpoints": [
+    {
+      "label": "两路 decay 已载入",
+      "timeMs": 600
+    },
+    {
+      "label": "每路第一行已写回 UB",
+      "timeMs": 3450
+    },
+    {
+      "label": "每路第二行已写回 UB",
+      "timeMs": 6300
+    }
+  ]
+}
