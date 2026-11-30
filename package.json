@@ -1,0 +1,14 @@
+{
+  "name": "operator-visualizer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Observable application for operator memory and concurrency visualization",
+  "scripts": {
+    "dev": "npm --prefix observable run dev",
+    "build": "npm --prefix observable run build",
+    "check": "node scripts/check.mjs",
+    "test": "node scripts/run-tests.mjs"
+  },
+  "engines": {"node": ">=18"}
+}

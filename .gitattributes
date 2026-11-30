@@ -1,0 +1,5 @@
+# Keep text checkouts deterministic, including generated JSON.
+* text=auto eol=lf
+
+# Upstream source bytes are checked against the pinned SHA-256 manifest.
+sources/FlashKDA/** -text !eol

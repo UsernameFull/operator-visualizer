@@ -1,0 +1,5022 @@
+{
+  "kind": "execution",
+  "version": 3,
+  "id": "vector-add-small-tiles",
+  "hardware": "ascend-a3",
+  "title": "Vector Add · 独立输出双缓冲 · 6×2 KiB",
+  "subtitle": "A3 · 代表核组 1 AIC + 2 AIV（仅 AIV 0 工作）· 6 个连续 tile × 2 KiB · FP32",
+  "description": "6 个连续 tile；独立输出双缓冲。在固定槽位中观察输入、输出和复用依赖；计算单元不另设虚构的输入缓存。",
+  "comparisonGroup": "add-fp32-3072",
+  "timeBasis": "demo",
+  "notes": [
+    "这是可重放的教学事件计划，演示时长不代表硬件周期、吞吐或 profiler 测量。",
+    "每输入每 tile 2 KiB；每条搬运事件最多 1 KiB，尾包按实际字节填色。",
+    "UB 固定预留 6 个独立槽，共 12 KiB；版本释放后槽位仍保留。槽位是演示分配，不对应采集的物理地址。",
+    "输入队列和输出队列各 2 套。输入生命周期在末次计算读后结束，输出生命周期在末次写回读后结束。",
+    "Add 每次教学计算片读取 A、B 各 256 B，并产生 C 256 B；输出包等待对应四片计算完成。"
+  ],
+  "tensors": [
+    {
+      "id": "A",
+      "label": "A",
+      "dtype": "FP32",
+      "shape": [
+        3072
+      ]
+    },
+    {
+      "id": "B",
+      "label": "B",
+      "dtype": "FP32",
+      "shape": [
+        3072
+      ]
+    },
+    {
+      "id": "C",
+      "label": "C",
+      "dtype": "FP32",
+      "shape": [
+        3072
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "id": "gm-A-t0",
+      "memory": "gm",
+      "offsetBytes": 0,
+      "bytes": 2048,
+      "label": "A · tile 0",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-B-t0",
+      "memory": "gm",
+      "offsetBytes": 2048,
+      "bytes": 2048,
+      "label": "B · tile 0",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-C-t0",
+      "memory": "gm",
+      "offsetBytes": 4096,
+      "bytes": 2048,
+      "label": "C · tile 0",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-A-t1",
+      "memory": "gm",
+      "offsetBytes": 6144,
+      "bytes": 2048,
+      "label": "A · tile 1",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-B-t1",
+      "memory": "gm",
+      "offsetBytes": 8192,
+      "bytes": 2048,
+      "label": "B · tile 1",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-C-t1",
+      "memory": "gm",
+      "offsetBytes": 10240,
+      "bytes": 2048,
+      "label": "C · tile 1",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-A-t2",
+      "memory": "gm",
+      "offsetBytes": 12288,
+      "bytes": 2048,
+      "label": "A · tile 2",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-B-t2",
+      "memory": "gm",
+      "offsetBytes": 14336,
+      "bytes": 2048,
+      "label": "B · tile 2",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-C-t2",
+      "memory": "gm",
+      "offsetBytes": 16384,
+      "bytes": 2048,
+      "label": "C · tile 2",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-A-t3",
+      "memory": "gm",
+      "offsetBytes": 18432,
+      "bytes": 2048,
+      "label": "A · tile 3",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-B-t3",
+      "memory": "gm",
+      "offsetBytes": 20480,
+      "bytes": 2048,
+      "label": "B · tile 3",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-C-t3",
+      "memory": "gm",
+      "offsetBytes": 22528,
+      "bytes": 2048,
+      "label": "C · tile 3",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-A-t4",
+      "memory": "gm",
+      "offsetBytes": 24576,
+      "bytes": 2048,
+      "label": "A · tile 4",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-B-t4",
+      "memory": "gm",
+      "offsetBytes": 26624,
+      "bytes": 2048,
+      "label": "B · tile 4",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-C-t4",
+      "memory": "gm",
+      "offsetBytes": 28672,
+      "bytes": 2048,
+      "label": "C · tile 4",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-A-t5",
+      "memory": "gm",
+      "offsetBytes": 30720,
+      "bytes": 2048,
+      "label": "A · tile 5",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-B-t5",
+      "memory": "gm",
+      "offsetBytes": 32768,
+      "bytes": 2048,
+      "label": "B · tile 5",
+      "allocation": "logical"
+    },
+    {
+      "id": "gm-C-t5",
+      "memory": "gm",
+      "offsetBytes": 34816,
+      "bytes": 2048,
+      "label": "C · tile 5",
+      "allocation": "logical"
+    },
+    {
+      "id": "ub-A-q0",
+      "memory": "ub0",
+      "offsetBytes": 0,
+      "bytes": 2048,
+      "label": "A · 槽 0",
+      "allocation": "logical"
+    },
+    {
+      "id": "ub-B-q0",
+      "memory": "ub0",
+      "offsetBytes": 2048,
+      "bytes": 2048,
+      "label": "B · 槽 0",
+      "allocation": "logical"
+    },
+    {
+      "id": "ub-C-q0",
+      "memory": "ub0",
+      "offsetBytes": 4096,
+      "bytes": 2048,
+      "label": "C · 槽 0",
+      "allocation": "logical"
+    },
+    {
+      "id": "ub-A-q1",
+      "memory": "ub0",
+      "offsetBytes": 6144,
+      "bytes": 2048,
+      "label": "A · 槽 1",
+      "allocation": "logical"
+    },
+    {
+      "id": "ub-B-q1",
+      "memory": "ub0",
+      "offsetBytes": 8192,
+      "bytes": 2048,
+      "label": "B · 槽 1",
+      "allocation": "logical"
+    },
+    {
+      "id": "ub-C-q1",
+      "memory": "ub0",
+      "offsetBytes": 10240,
+      "bytes": 2048,
+      "label": "C · 槽 1",
+      "allocation": "logical"
+    }
+  ],
+  "versions": [
+    {
+      "id": "A-gm-t0",
+      "tensor": "A",
+      "tile": 0,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-A-t0",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "B-gm-t0",
+      "tensor": "B",
+      "tile": 0,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-B-t0",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "C-gm-t0",
+      "tensor": "C",
+      "tile": 0,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-C-t0",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-ub-t0",
+      "tensor": "A",
+      "tile": 0,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-A-q0",
+      "offsetBytes": 0
+    },
+    {
+      "id": "B-ub-t0",
+      "tensor": "B",
+      "tile": 0,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-B-q0",
+      "offsetBytes": 0
+    },
+    {
+      "id": "C-ub-t0",
+      "tensor": "C",
+      "tile": 0,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-C-q0",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-gm-t1",
+      "tensor": "A",
+      "tile": 1,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-A-t1",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "B-gm-t1",
+      "tensor": "B",
+      "tile": 1,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-B-t1",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "C-gm-t1",
+      "tensor": "C",
+      "tile": 1,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-C-t1",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-ub-t1",
+      "tensor": "A",
+      "tile": 1,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-A-q1",
+      "offsetBytes": 0
+    },
+    {
+      "id": "B-ub-t1",
+      "tensor": "B",
+      "tile": 1,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-B-q1",
+      "offsetBytes": 0
+    },
+    {
+      "id": "C-ub-t1",
+      "tensor": "C",
+      "tile": 1,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-C-q1",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-gm-t2",
+      "tensor": "A",
+      "tile": 2,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-A-t2",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "B-gm-t2",
+      "tensor": "B",
+      "tile": 2,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-B-t2",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "C-gm-t2",
+      "tensor": "C",
+      "tile": 2,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-C-t2",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-ub-t2",
+      "tensor": "A",
+      "tile": 2,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-A-q0",
+      "offsetBytes": 0
+    },
+    {
+      "id": "B-ub-t2",
+      "tensor": "B",
+      "tile": 2,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-B-q0",
+      "offsetBytes": 0
+    },
+    {
+      "id": "C-ub-t2",
+      "tensor": "C",
+      "tile": 2,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-C-q0",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-gm-t3",
+      "tensor": "A",
+      "tile": 3,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-A-t3",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "B-gm-t3",
+      "tensor": "B",
+      "tile": 3,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-B-t3",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "C-gm-t3",
+      "tensor": "C",
+      "tile": 3,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-C-t3",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-ub-t3",
+      "tensor": "A",
+      "tile": 3,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-A-q1",
+      "offsetBytes": 0
+    },
+    {
+      "id": "B-ub-t3",
+      "tensor": "B",
+      "tile": 3,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-B-q1",
+      "offsetBytes": 0
+    },
+    {
+      "id": "C-ub-t3",
+      "tensor": "C",
+      "tile": 3,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-C-q1",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-gm-t4",
+      "tensor": "A",
+      "tile": 4,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-A-t4",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "B-gm-t4",
+      "tensor": "B",
+      "tile": 4,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-B-t4",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "C-gm-t4",
+      "tensor": "C",
+      "tile": 4,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-C-t4",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-ub-t4",
+      "tensor": "A",
+      "tile": 4,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-A-q0",
+      "offsetBytes": 0
+    },
+    {
+      "id": "B-ub-t4",
+      "tensor": "B",
+      "tile": 4,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-B-q0",
+      "offsetBytes": 0
+    },
+    {
+      "id": "C-ub-t4",
+      "tensor": "C",
+      "tile": 4,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-C-q0",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-gm-t5",
+      "tensor": "A",
+      "tile": 5,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-A-t5",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "B-gm-t5",
+      "tensor": "B",
+      "tile": 5,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-B-t5",
+      "offsetBytes": 0,
+      "initial": true
+    },
+    {
+      "id": "C-gm-t5",
+      "tensor": "C",
+      "tile": 5,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "gm-C-t5",
+      "offsetBytes": 0
+    },
+    {
+      "id": "A-ub-t5",
+      "tensor": "A",
+      "tile": 5,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-A-q1",
+      "offsetBytes": 0
+    },
+    {
+      "id": "B-ub-t5",
+      "tensor": "B",
+      "tile": 5,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-B-q1",
+      "offsetBytes": 0
+    },
+    {
+      "id": "C-ub-t5",
+      "tensor": "C",
+      "tile": 5,
+      "shape": [
+        512
+      ],
+      "bytes": 2048,
+      "slot": "ub-C-q1",
+      "offsetBytes": 0
+    }
+  ],
+  "events": [
+    {
+      "id": "t0-load-A-0",
+      "label": "tile 0 · A 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [],
+      "reads": [
+        {
+          "version": "A-gm-t0",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t0",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t0-load-B-0",
+      "label": "tile 0 · B 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t0-load-A-0"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t0",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t0",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t0-load-A-1024",
+      "label": "tile 0 · A 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t0-load-B-0"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t0",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t0",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t0-load-B-1024",
+      "label": "tile 0 · B 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t0-load-A-1024"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t0",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t0",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t0-compute-0",
+      "label": "tile 0 · 数据片 0",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t0-load-A-0",
+        "t0-load-B-0"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t0",
+          "offsetBytes": 0,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t0",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t0",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t0-compute-256",
+      "label": "tile 0 · 数据片 1",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t0-load-A-0",
+        "t0-load-B-0",
+        "t0-compute-0"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t0",
+          "offsetBytes": 256,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t0",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t0",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t0-compute-512",
+      "label": "tile 0 · 数据片 2",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t0-load-A-0",
+        "t0-load-B-0",
+        "t0-compute-256"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t0",
+          "offsetBytes": 512,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t0",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t0",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t0-compute-768",
+      "label": "tile 0 · 数据片 3",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t0-load-A-0",
+        "t0-load-B-0",
+        "t0-compute-512"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t0",
+          "offsetBytes": 768,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t0",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t0",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t0-compute-1024",
+      "label": "tile 0 · 数据片 4",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t0-load-A-1024",
+        "t0-load-B-1024",
+        "t0-compute-768"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t0",
+          "offsetBytes": 1024,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t0",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t0",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t0-compute-1280",
+      "label": "tile 0 · 数据片 5",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t0-load-A-1024",
+        "t0-load-B-1024",
+        "t0-compute-1024"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t0",
+          "offsetBytes": 1280,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t0",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t0",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t0-compute-1536",
+      "label": "tile 0 · 数据片 6",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t0-load-A-1024",
+        "t0-load-B-1024",
+        "t0-compute-1280"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t0",
+          "offsetBytes": 1536,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t0",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t0",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t0-compute-1792",
+      "label": "tile 0 · 数据片 7",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t0-load-A-1024",
+        "t0-load-B-1024",
+        "t0-compute-1536"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t0",
+          "offsetBytes": 1792,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t0",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t0",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t0-release-inputs",
+      "label": "tile 0 · 输入末次读取完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t0-compute-1792"
+      ],
+      "releases": [
+        "A-ub-t0",
+        "B-ub-t0"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输入生命周期结束；不回收固定槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t0-store-0",
+      "label": "tile 0 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t0-compute-0",
+        "t0-compute-256",
+        "t0-compute-512",
+        "t0-compute-768"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t0",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t0",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t0-store-1024",
+      "label": "tile 0 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t0-compute-1024",
+        "t0-compute-1280",
+        "t0-compute-1536",
+        "t0-compute-1792",
+        "t0-store-0"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t0",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t0",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t0-release-output",
+      "label": "tile 0 · 输出末次写回完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t0-store-1024"
+      ],
+      "releases": [
+        "C-ub-t0"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输出生命周期结束；允许下个版本复用槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t1-load-A-0",
+      "label": "tile 1 · A 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t0-load-B-1024"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t1",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t1",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t1-load-B-0",
+      "label": "tile 1 · B 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t1-load-A-0"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t1",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t1",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t1-load-A-1024",
+      "label": "tile 1 · A 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t1-load-B-0"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t1",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t1",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t1-load-B-1024",
+      "label": "tile 1 · B 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t1-load-A-1024"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t1",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t1",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t1-compute-0",
+      "label": "tile 1 · 数据片 0",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t1-load-A-0",
+        "t1-load-B-0",
+        "t0-compute-1792"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t1",
+          "offsetBytes": 0,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t1",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t1",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t1-compute-256",
+      "label": "tile 1 · 数据片 1",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t1-load-A-0",
+        "t1-load-B-0",
+        "t1-compute-0"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t1",
+          "offsetBytes": 256,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t1",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t1",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t1-compute-512",
+      "label": "tile 1 · 数据片 2",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t1-load-A-0",
+        "t1-load-B-0",
+        "t1-compute-256"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t1",
+          "offsetBytes": 512,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t1",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t1",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t1-compute-768",
+      "label": "tile 1 · 数据片 3",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t1-load-A-0",
+        "t1-load-B-0",
+        "t1-compute-512"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t1",
+          "offsetBytes": 768,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t1",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t1",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t1-compute-1024",
+      "label": "tile 1 · 数据片 4",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t1-load-A-1024",
+        "t1-load-B-1024",
+        "t1-compute-768"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t1",
+          "offsetBytes": 1024,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t1",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t1",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t1-compute-1280",
+      "label": "tile 1 · 数据片 5",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t1-load-A-1024",
+        "t1-load-B-1024",
+        "t1-compute-1024"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t1",
+          "offsetBytes": 1280,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t1",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t1",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t1-compute-1536",
+      "label": "tile 1 · 数据片 6",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t1-load-A-1024",
+        "t1-load-B-1024",
+        "t1-compute-1280"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t1",
+          "offsetBytes": 1536,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t1",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t1",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t1-compute-1792",
+      "label": "tile 1 · 数据片 7",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t1-load-A-1024",
+        "t1-load-B-1024",
+        "t1-compute-1536"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t1",
+          "offsetBytes": 1792,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t1",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t1",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t1-release-inputs",
+      "label": "tile 1 · 输入末次读取完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t1-compute-1792"
+      ],
+      "releases": [
+        "A-ub-t1",
+        "B-ub-t1"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输入生命周期结束；不回收固定槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t1-store-0",
+      "label": "tile 1 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t1-compute-0",
+        "t1-compute-256",
+        "t1-compute-512",
+        "t1-compute-768",
+        "t0-store-1024"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t1",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t1",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t1-store-1024",
+      "label": "tile 1 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t1-compute-1024",
+        "t1-compute-1280",
+        "t1-compute-1536",
+        "t1-compute-1792",
+        "t1-store-0"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t1",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t1",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t1-release-output",
+      "label": "tile 1 · 输出末次写回完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t1-store-1024"
+      ],
+      "releases": [
+        "C-ub-t1"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输出生命周期结束；允许下个版本复用槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t2-load-A-0",
+      "label": "tile 2 · A 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t1-load-B-1024",
+        "t0-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t2",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t2",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t2-load-B-0",
+      "label": "tile 2 · B 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t2-load-A-0",
+        "t0-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t2",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t2",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t2-load-A-1024",
+      "label": "tile 2 · A 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t2-load-B-0",
+        "t0-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t2",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t2",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t2-load-B-1024",
+      "label": "tile 2 · B 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t2-load-A-1024",
+        "t0-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t2",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t2",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t2-compute-0",
+      "label": "tile 2 · 数据片 0",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t2-load-A-0",
+        "t2-load-B-0",
+        "t1-compute-1792",
+        "t0-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t2",
+          "offsetBytes": 0,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t2",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t2",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t2-compute-256",
+      "label": "tile 2 · 数据片 1",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t2-load-A-0",
+        "t2-load-B-0",
+        "t2-compute-0",
+        "t0-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t2",
+          "offsetBytes": 256,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t2",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t2",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t2-compute-512",
+      "label": "tile 2 · 数据片 2",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t2-load-A-0",
+        "t2-load-B-0",
+        "t2-compute-256",
+        "t0-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t2",
+          "offsetBytes": 512,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t2",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t2",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t2-compute-768",
+      "label": "tile 2 · 数据片 3",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t2-load-A-0",
+        "t2-load-B-0",
+        "t2-compute-512",
+        "t0-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t2",
+          "offsetBytes": 768,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t2",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t2",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t2-compute-1024",
+      "label": "tile 2 · 数据片 4",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t2-load-A-1024",
+        "t2-load-B-1024",
+        "t2-compute-768",
+        "t0-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t2",
+          "offsetBytes": 1024,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t2",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t2",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t2-compute-1280",
+      "label": "tile 2 · 数据片 5",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t2-load-A-1024",
+        "t2-load-B-1024",
+        "t2-compute-1024",
+        "t0-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t2",
+          "offsetBytes": 1280,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t2",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t2",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t2-compute-1536",
+      "label": "tile 2 · 数据片 6",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t2-load-A-1024",
+        "t2-load-B-1024",
+        "t2-compute-1280",
+        "t0-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t2",
+          "offsetBytes": 1536,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t2",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t2",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t2-compute-1792",
+      "label": "tile 2 · 数据片 7",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t2-load-A-1024",
+        "t2-load-B-1024",
+        "t2-compute-1536",
+        "t0-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t2",
+          "offsetBytes": 1792,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t2",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t2",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t2-release-inputs",
+      "label": "tile 2 · 输入末次读取完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t2-compute-1792"
+      ],
+      "releases": [
+        "A-ub-t2",
+        "B-ub-t2"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输入生命周期结束；不回收固定槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t2-store-0",
+      "label": "tile 2 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t2-compute-0",
+        "t2-compute-256",
+        "t2-compute-512",
+        "t2-compute-768",
+        "t1-store-1024"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t2",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t2",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t2-store-1024",
+      "label": "tile 2 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t2-compute-1024",
+        "t2-compute-1280",
+        "t2-compute-1536",
+        "t2-compute-1792",
+        "t2-store-0"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t2",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t2",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t2-release-output",
+      "label": "tile 2 · 输出末次写回完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t2-store-1024"
+      ],
+      "releases": [
+        "C-ub-t2"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输出生命周期结束；允许下个版本复用槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t3-load-A-0",
+      "label": "tile 3 · A 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t2-load-B-1024",
+        "t1-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t3",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t3",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t3-load-B-0",
+      "label": "tile 3 · B 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t3-load-A-0",
+        "t1-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t3",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t3",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t3-load-A-1024",
+      "label": "tile 3 · A 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t3-load-B-0",
+        "t1-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t3",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t3",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t3-load-B-1024",
+      "label": "tile 3 · B 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t3-load-A-1024",
+        "t1-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t3",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t3",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t3-compute-0",
+      "label": "tile 3 · 数据片 0",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t3-load-A-0",
+        "t3-load-B-0",
+        "t2-compute-1792",
+        "t1-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t3",
+          "offsetBytes": 0,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t3",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t3",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t3-compute-256",
+      "label": "tile 3 · 数据片 1",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t3-load-A-0",
+        "t3-load-B-0",
+        "t3-compute-0",
+        "t1-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t3",
+          "offsetBytes": 256,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t3",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t3",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t3-compute-512",
+      "label": "tile 3 · 数据片 2",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t3-load-A-0",
+        "t3-load-B-0",
+        "t3-compute-256",
+        "t1-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t3",
+          "offsetBytes": 512,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t3",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t3",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t3-compute-768",
+      "label": "tile 3 · 数据片 3",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t3-load-A-0",
+        "t3-load-B-0",
+        "t3-compute-512",
+        "t1-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t3",
+          "offsetBytes": 768,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t3",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t3",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t3-compute-1024",
+      "label": "tile 3 · 数据片 4",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t3-load-A-1024",
+        "t3-load-B-1024",
+        "t3-compute-768",
+        "t1-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t3",
+          "offsetBytes": 1024,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t3",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t3",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t3-compute-1280",
+      "label": "tile 3 · 数据片 5",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t3-load-A-1024",
+        "t3-load-B-1024",
+        "t3-compute-1024",
+        "t1-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t3",
+          "offsetBytes": 1280,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t3",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t3",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t3-compute-1536",
+      "label": "tile 3 · 数据片 6",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t3-load-A-1024",
+        "t3-load-B-1024",
+        "t3-compute-1280",
+        "t1-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t3",
+          "offsetBytes": 1536,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t3",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t3",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t3-compute-1792",
+      "label": "tile 3 · 数据片 7",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t3-load-A-1024",
+        "t3-load-B-1024",
+        "t3-compute-1536",
+        "t1-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t3",
+          "offsetBytes": 1792,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t3",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t3",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t3-release-inputs",
+      "label": "tile 3 · 输入末次读取完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t3-compute-1792"
+      ],
+      "releases": [
+        "A-ub-t3",
+        "B-ub-t3"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输入生命周期结束；不回收固定槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t3-store-0",
+      "label": "tile 3 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t3-compute-0",
+        "t3-compute-256",
+        "t3-compute-512",
+        "t3-compute-768",
+        "t2-store-1024"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t3",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t3",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t3-store-1024",
+      "label": "tile 3 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t3-compute-1024",
+        "t3-compute-1280",
+        "t3-compute-1536",
+        "t3-compute-1792",
+        "t3-store-0"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t3",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t3",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t3-release-output",
+      "label": "tile 3 · 输出末次写回完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t3-store-1024"
+      ],
+      "releases": [
+        "C-ub-t3"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输出生命周期结束；允许下个版本复用槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t4-load-A-0",
+      "label": "tile 4 · A 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t3-load-B-1024",
+        "t2-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t4",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t4",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t4-load-B-0",
+      "label": "tile 4 · B 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t4-load-A-0",
+        "t2-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t4",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t4",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t4-load-A-1024",
+      "label": "tile 4 · A 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t4-load-B-0",
+        "t2-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t4",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t4",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t4-load-B-1024",
+      "label": "tile 4 · B 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t4-load-A-1024",
+        "t2-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t4",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t4",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t4-compute-0",
+      "label": "tile 4 · 数据片 0",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t4-load-A-0",
+        "t4-load-B-0",
+        "t3-compute-1792",
+        "t2-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t4",
+          "offsetBytes": 0,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t4",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t4",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t4-compute-256",
+      "label": "tile 4 · 数据片 1",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t4-load-A-0",
+        "t4-load-B-0",
+        "t4-compute-0",
+        "t2-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t4",
+          "offsetBytes": 256,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t4",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t4",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t4-compute-512",
+      "label": "tile 4 · 数据片 2",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t4-load-A-0",
+        "t4-load-B-0",
+        "t4-compute-256",
+        "t2-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t4",
+          "offsetBytes": 512,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t4",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t4",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t4-compute-768",
+      "label": "tile 4 · 数据片 3",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t4-load-A-0",
+        "t4-load-B-0",
+        "t4-compute-512",
+        "t2-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t4",
+          "offsetBytes": 768,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t4",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t4",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t4-compute-1024",
+      "label": "tile 4 · 数据片 4",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t4-load-A-1024",
+        "t4-load-B-1024",
+        "t4-compute-768",
+        "t2-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t4",
+          "offsetBytes": 1024,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t4",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t4",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t4-compute-1280",
+      "label": "tile 4 · 数据片 5",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t4-load-A-1024",
+        "t4-load-B-1024",
+        "t4-compute-1024",
+        "t2-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t4",
+          "offsetBytes": 1280,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t4",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t4",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t4-compute-1536",
+      "label": "tile 4 · 数据片 6",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t4-load-A-1024",
+        "t4-load-B-1024",
+        "t4-compute-1280",
+        "t2-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t4",
+          "offsetBytes": 1536,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t4",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t4",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t4-compute-1792",
+      "label": "tile 4 · 数据片 7",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t4-load-A-1024",
+        "t4-load-B-1024",
+        "t4-compute-1536",
+        "t2-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t4",
+          "offsetBytes": 1792,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t4",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t4",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t4-release-inputs",
+      "label": "tile 4 · 输入末次读取完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t4-compute-1792"
+      ],
+      "releases": [
+        "A-ub-t4",
+        "B-ub-t4"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输入生命周期结束；不回收固定槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t4-store-0",
+      "label": "tile 4 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t4-compute-0",
+        "t4-compute-256",
+        "t4-compute-512",
+        "t4-compute-768",
+        "t3-store-1024"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t4",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t4",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t4-store-1024",
+      "label": "tile 4 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t4-compute-1024",
+        "t4-compute-1280",
+        "t4-compute-1536",
+        "t4-compute-1792",
+        "t4-store-0"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t4",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t4",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t4-release-output",
+      "label": "tile 4 · 输出末次写回完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t4-store-1024"
+      ],
+      "releases": [
+        "C-ub-t4"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输出生命周期结束；允许下个版本复用槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t5-load-A-0",
+      "label": "tile 5 · A 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t4-load-B-1024",
+        "t3-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t5",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t5",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t5-load-B-0",
+      "label": "tile 5 · B 读入 0 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t5-load-A-0",
+        "t3-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t5",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t5",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t5-load-A-1024",
+      "label": "tile 5 · A 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t5-load-B-0",
+        "t3-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "A-gm-t5",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "A-ub-t5",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t5-load-B-1024",
+      "label": "tile 5 · B 读入 1 KiB",
+      "kind": "transfer",
+      "resource": "aiv0-mte2",
+      "durationMs": 180,
+      "after": [
+        "t5-load-A-1024",
+        "t3-release-inputs"
+      ],
+      "reads": [
+        {
+          "version": "B-gm-t5",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "B-ub-t5",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "gm",
+        "to": "ub",
+        "label": "MTE2"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t5-compute-0",
+      "label": "tile 5 · 数据片 0",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t5-load-A-0",
+        "t5-load-B-0",
+        "t4-compute-1792",
+        "t3-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t5",
+          "offsetBytes": 0,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t5",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t5",
+          "offsetBytes": 0,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t5-compute-256",
+      "label": "tile 5 · 数据片 1",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t5-load-A-0",
+        "t5-load-B-0",
+        "t5-compute-0",
+        "t3-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t5",
+          "offsetBytes": 256,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t5",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t5",
+          "offsetBytes": 256,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t5-compute-512",
+      "label": "tile 5 · 数据片 2",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t5-load-A-0",
+        "t5-load-B-0",
+        "t5-compute-256",
+        "t3-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t5",
+          "offsetBytes": 512,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t5",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t5",
+          "offsetBytes": 512,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t5-compute-768",
+      "label": "tile 5 · 数据片 3",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t5-load-A-0",
+        "t5-load-B-0",
+        "t5-compute-512",
+        "t3-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t5",
+          "offsetBytes": 768,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t5",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t5",
+          "offsetBytes": 768,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t5-compute-1024",
+      "label": "tile 5 · 数据片 4",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t5-load-A-1024",
+        "t5-load-B-1024",
+        "t5-compute-768",
+        "t3-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t5",
+          "offsetBytes": 1024,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t5",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t5",
+          "offsetBytes": 1024,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t5-compute-1280",
+      "label": "tile 5 · 数据片 5",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t5-load-A-1024",
+        "t5-load-B-1024",
+        "t5-compute-1024",
+        "t3-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t5",
+          "offsetBytes": 1280,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t5",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t5",
+          "offsetBytes": 1280,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t5-compute-1536",
+      "label": "tile 5 · 数据片 6",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t5-load-A-1024",
+        "t5-load-B-1024",
+        "t5-compute-1280",
+        "t3-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t5",
+          "offsetBytes": 1536,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t5",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t5",
+          "offsetBytes": 1536,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t5-compute-1792",
+      "label": "tile 5 · 数据片 7",
+      "kind": "compute",
+      "resource": "aiv0",
+      "durationMs": 180,
+      "after": [
+        "t5-load-A-1024",
+        "t5-load-B-1024",
+        "t5-compute-1536",
+        "t3-release-output"
+      ],
+      "reads": [
+        {
+          "version": "A-ub-t5",
+          "offsetBytes": 1792,
+          "bytes": 256
+        },
+        {
+          "version": "B-ub-t5",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-ub-t5",
+          "offsetBytes": 1792,
+          "bytes": 256
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "official",
+          "label": "Add：每 repeat 每操作数最多 256 B；满掩码 FP32 为 64 元素",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "教学算法：Vector Add；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t5-release-inputs",
+      "label": "tile 5 · 输入末次读取完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t5-compute-1792"
+      ],
+      "releases": [
+        "A-ub-t5",
+        "B-ub-t5"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输入生命周期结束；不回收固定槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    },
+    {
+      "id": "t5-store-0",
+      "label": "tile 5 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t5-compute-0",
+        "t5-compute-256",
+        "t5-compute-512",
+        "t5-compute-768",
+        "t4-store-1024"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t5",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t5",
+          "offsetBytes": 0,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t5-store-1024",
+      "label": "tile 5 · C 写回 1024 B",
+      "kind": "transfer",
+      "resource": "aiv0-mte3",
+      "durationMs": 650,
+      "after": [
+        "t5-compute-1024",
+        "t5-compute-1280",
+        "t5-compute-1536",
+        "t5-compute-1792",
+        "t5-store-0"
+      ],
+      "reads": [
+        {
+          "version": "C-ub-t5",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "writes": [
+        {
+          "version": "C-gm-t5",
+          "offsetBytes": 1024,
+          "bytes": 1024
+        }
+      ],
+      "route": {
+        "from": "ub",
+        "to": "gm",
+        "label": "MTE3"
+      },
+      "timeBasis": "demo",
+      "evidence": [
+        {
+          "kind": "official",
+          "label": "A3：UB 192 KiB；Vector 从 UB 取数，MTE2/Vector/MTE3 异步流水",
+          "url": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md"
+        },
+        {
+          "kind": "assumption",
+          "label": "演示时长与调度：非 profiler、硬件周期或带宽实测"
+        }
+      ]
+    },
+    {
+      "id": "t5-release-output",
+      "label": "tile 5 · 输出末次写回完成",
+      "kind": "release",
+      "durationMs": 0,
+      "after": [
+        "t5-store-1024"
+      ],
+      "releases": [
+        "C-ub-t5"
+      ],
+      "evidence": [
+        {
+          "kind": "assumption",
+          "label": "教学算法：输出生命周期结束；允许下个版本复用槽位；事件范围和依赖由开发时生成器显式展开",
+          "path": "scripts/build-execution-examples.mjs"
+        }
+      ],
+      "timeBasis": "demo"
+    }
+  ],
+  "checkpoints": [
+    {
+      "label": "启动 · 首个 tile",
+      "timeMs": 500
+    },
+    {
+      "label": "稳定运行 · 三路并行",
+      "timeMs": 1860
+    },
+    {
+      "label": "收尾 · 最后写回",
+      "timeMs": 9325
+    }
+  ]
+}

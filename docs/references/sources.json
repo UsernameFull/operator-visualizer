@@ -1,0 +1,88 @@
+{
+  "repository": "https://gitcode.com/cann/asc-devkit",
+  "commit": "db86c75495b5d041b217977e24030960f4f2178e",
+  "retrievedAt": "2026-11-04T10:07:46.980388+00:00",
+  "note": "SHA-256 and byte counts describe the upstream assets at the pinned commit. The repository refers to those assets by their official URLs.",
+  "assets": [
+    {
+      "repositoryPath": "docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md",
+      "sourceUrl": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md",
+      "downloadUrl": "https://raw.gitcode.com/cann/asc-devkit/raw/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md",
+      "bytes": 15387,
+      "sha256": "1ba2916637a9f9cc6cfb269b9ecc76577f63b3cb4820fc22f245aeee8234cb80",
+      "name": "npu_arch_2201.md"
+    },
+    {
+      "repositoryPath": "docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md",
+      "sourceUrl": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md",
+      "downloadUrl": "https://raw.gitcode.com/cann/asc-devkit/raw/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md",
+      "bytes": 24152,
+      "sha256": "c01aca9dce66c7f4db33d1a587962484d7b45adc41d84046b53cfabfff6ced86",
+      "name": "npu_arch_3510.md"
+    },
+    {
+      "repositoryPath": "docs/zh/api/SIMD-API/basic_api/memory_vector_compute/Vector_logical_arch/Vector_logical_arch.md",
+      "sourceUrl": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/Vector_logical_arch/Vector_logical_arch.md",
+      "downloadUrl": "https://raw.gitcode.com/cann/asc-devkit/raw/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/Vector_logical_arch/Vector_logical_arch.md",
+      "bytes": 3783,
+      "sha256": "3ea2f2b1805ea780d7a3b675bea3288878477fcb8a8fb3b94817f5cc004d91ea",
+      "name": "Vector_logical_arch.md"
+    },
+    {
+      "repositoryPath": "docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md",
+      "sourceUrl": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md",
+      "downloadUrl": "https://raw.gitcode.com/cann/asc-devkit/raw/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Add.md",
+      "bytes": 8764,
+      "sha256": "3172e5e42785908532a6b3061b849d67af08e8121f13adc06ed897fdfdc0d449",
+      "name": "Add.md"
+    },
+    {
+      "repositoryPath": "docs/zh/api/SIMD-API/basic_api/memory_vector_compute/SIMD_compute/high_dim_split.md",
+      "sourceUrl": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/SIMD_compute/high_dim_split.md",
+      "downloadUrl": "https://raw.gitcode.com/cann/asc-devkit/raw/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/SIMD_compute/high_dim_split.md",
+      "bytes": 5965,
+      "sha256": "ac8379ef50685c20af258928e6805097ddf1cedbfacf2adb1fca65fc6d8bf915",
+      "name": "high_dim_split.md"
+    },
+    {
+      "repositoryPath": "docs/zh/api/SIMD-API/basic_api/memory_vector_compute/SIMD_compute/mask.md",
+      "sourceUrl": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/SIMD_compute/mask.md",
+      "downloadUrl": "https://raw.gitcode.com/cann/asc-devkit/raw/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/SIMD_compute/mask.md",
+      "bytes": 19555,
+      "sha256": "21a564c9bf3a0329d78aaa18f5416dd884de9f3b180bf3609e8783c1ae714c9a",
+      "name": "mask.md"
+    },
+    {
+      "repositoryPath": "docs/zh/guide/figures/sep_arch_12.png",
+      "sourceUrl": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/figures/sep_arch_12.png",
+      "downloadUrl": "https://raw.gitcode.com/cann/asc-devkit/raw/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/figures/sep_arch_12.png",
+      "bytes": 360386,
+      "sha256": "a23760c0d8d1492eefe6e34ebbb01cbb581bae4da2c78b00496bc002621927f4",
+      "name": "sep_arch_12.png"
+    },
+    {
+      "repositoryPath": "docs/zh/guide/figures/npu_3510_hw_arch.png",
+      "sourceUrl": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/figures/npu_3510_hw_arch.png",
+      "downloadUrl": "https://raw.gitcode.com/cann/asc-devkit/raw/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/guide/figures/npu_3510_hw_arch.png",
+      "bytes": 394810,
+      "sha256": "b763517e689afc2d7dbafce20ed5c1816e63e2d36cdd0cd755daf4b79115ae60",
+      "name": "npu_3510_hw_arch.png"
+    },
+    {
+      "repositoryPath": "docs/zh/api/figures/a2a3_npu_arch.png",
+      "sourceUrl": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/figures/a2a3_npu_arch.png",
+      "downloadUrl": "https://raw.gitcode.com/cann/asc-devkit/raw/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/figures/a2a3_npu_arch.png",
+      "bytes": 330365,
+      "sha256": "9c4fec8bb12a9bc5d27e538e9a6e0bc22a15795791ee8801ab30446976566395",
+      "name": "a2a3_npu_arch.png"
+    },
+    {
+      "repositoryPath": "docs/zh/api/figures/npu_3510_hw_arch_vector.png",
+      "sourceUrl": "https://gitcode.com/cann/asc-devkit/blob/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/figures/npu_3510_hw_arch_vector.png",
+      "downloadUrl": "https://raw.gitcode.com/cann/asc-devkit/raw/db86c75495b5d041b217977e24030960f4f2178e/docs/zh/api/figures/npu_3510_hw_arch_vector.png",
+      "bytes": 348709,
+      "sha256": "062fb7629cc534fecc15e07e27f9c3f360318361b8d37e543433504edcd2de02",
+      "name": "npu_3510_hw_arch_vector.png"
+    }
+  ]
+}

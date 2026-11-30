@@ -1,0 +1,13 @@
+{
+  "measuredCommit": "384c092c6bc2f1ee7c9b2be8073250326fa97738",
+  "csvSha256": "69c602c42213824e29ca432d4f39dfb5dd7ca9b0e2a6630886f39830e5950453",
+  "sourceHashes": {
+    "flash_kda_npu/README.md": "507ca113fb6a8a8c9ec5eebc6d30f4885c16fec6795d84c17c15a3e23bc154ca",
+    "flash_kda_npu/benchmarks/bench_fwd.py": "f54ffa6561bc003b8cd5aa94593616e9669c5ea86e7ae070a8041bfde064cc7e",
+    "flash_kda_npu/csrc/ascendc/fwd_kernel1_pre_gram.cpp": "40f2283aa705281776555099092998694262d7812baa59dc469f48d256f9f727",
+    "flash_kda_npu/csrc/ascendc/fwd_kernel2_persistent.cpp": "e5fadf2dac29edb583909d9d719a2f82f4d1e64d2cd4912fb67d9c14dc1a5546",
+    "flash_kda_npu/ops/ascendc.py": "7a913b888c7747cde14b2f16bb39527309ed4d7629b9bdb0656ccad638484fc6",
+    "flash_kda_npu/ops/kda_fwd.py": "15e37f8b0f7af52fc46b660c7f973ff24688408fa31fb36f51ab09a10527b7c5",
+    "flash_kda_npu/tests/test_fwd.py": "dddaf6519aee035b6b0d7d57598011ff878a8a4cfbe906fd1ec22edd7c152a82"
+  }
+}

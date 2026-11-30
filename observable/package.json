@@ -1,0 +1,29 @@
+{
+  "name": "operator-visualizer-observable",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Observable application using ESM architecture components and JSON operator data",
+  "scripts": {
+    "prepare:assets": "node prepare.mjs",
+    "predev": "npm run prepare:assets",
+    "dev": "observable preview --host 127.0.0.1 --no-open",
+    "prebuild": "npm run prepare:assets",
+    "build": "observable build"
+  },
+  "dependencies": {
+    "@observablehq/framework": "1.13.4"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "overrides": {
+    "@observablehq/framework": {
+      "esbuild": "0.28.2",
+      "glob": "14.0.2",
+      "@rollup/plugin-commonjs": {
+        "glob": "8.1.0"
+      }
+    }
+  }
+}
