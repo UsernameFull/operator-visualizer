@@ -15,11 +15,12 @@
 <link rel="modulepreload" href="./_observablehq/client.289f128d.js">
 <link rel="modulepreload" href="./_observablehq/runtime.13bc3751.js">
 <link rel="modulepreload" href="./_observablehq/stdlib.099e91c9.js">
-<link rel="modulepreload" href="./_import/components/execution-viewer.33e70277.js">
-<link rel="modulepreload" href="./_import/components/execution-workflow.e85d9bda.js">
-<link rel="modulepreload" href="./_import/components/workspace-header.717a4038.js">
+<link rel="modulepreload" href="./_import/components/execution-viewer.81a9fbfc.js">
+<link rel="modulepreload" href="./_import/components/execution-workflow.584e1f5c.js">
+<link rel="modulepreload" href="./_import/components/workspace-header.4867df32.js">
 <link rel="modulepreload" href="./_import/components/execution-attachments.f17da5e0.js">
-<link rel="modulepreload" href="./_import/_generated/execution-catalog.6612ba10.js">
+<link rel="modulepreload" href="./_import/_generated/execution-catalog.a0947df9.js">
+<link rel="modulepreload" href="./_import/_generated/workspace-settings.72f33807.js">
 <link rel="modulepreload" href="./_observablehq/stdlib/inputs.45f26fa5.js">
 <link rel="modulepreload" href="./_import/components/execution-model.89837921.js">
 <link rel="modulepreload" href="./_import/components/execution-analysis.85708747.js">
@@ -38,38 +39,42 @@
 import {define} from "./_observablehq/client.289f128d.js";
 import {registerFile} from "./_observablehq/stdlib.099e91c9.js";
 
-registerFile("./_generated/executions/exp-double.json", {"name":"./_generated/executions/exp-double.json","mimeType":"application/json","path":"./_file/_generated/executions/exp-double.4d0eedc9.json","lastModified":1796046562608,"size":66707});
-registerFile("./_generated/executions/kda-950-pregram.json", {"name":"./_generated/executions/kda-950-pregram.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-950-pregram.9aea260a.json","lastModified":1796046562619,"size":2289063});
-registerFile("./_generated/executions/kda-950-recurrence.json", {"name":"./_generated/executions/kda-950-recurrence.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-950-recurrence.4b482ad8.json","lastModified":1796046562631,"size":2291588});
-registerFile("./_generated/executions/kda-950-solve.json", {"name":"./_generated/executions/kda-950-solve.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-950-solve.5a379a3e.json","lastModified":1796046562645,"size":2518244});
-registerFile("./_generated/executions/kda-a3-pregram.json", {"name":"./_generated/executions/kda-a3-pregram.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-a3-pregram.f4b05f93.json","lastModified":1796046562656,"size":2184471});
-registerFile("./_generated/executions/kda-a3-recurrence.json", {"name":"./_generated/executions/kda-a3-recurrence.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-a3-recurrence.b1dd9ea6.json","lastModified":1796046562671,"size":2517734});
-registerFile("./_generated/executions/kda-a3-solve.json", {"name":"./_generated/executions/kda-a3-solve.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-a3-solve.9efefd2d.json","lastModified":1796046562684,"size":2563999});
-registerFile("./_generated/executions/kda-cuda-prepare.json", {"name":"./_generated/executions/kda-cuda-prepare.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-cuda-prepare.782543a4.json","lastModified":1796046562686,"size":97860});
-registerFile("./_generated/executions/kda-cuda-recurrence.json", {"name":"./_generated/executions/kda-cuda-recurrence.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-cuda-recurrence.cf0d124a.json","lastModified":1796046562690,"size":300054});
-registerFile("./_generated/executions/reduce-sum.json", {"name":"./_generated/executions/reduce-sum.json","mimeType":"application/json","path":"./_file/_generated/executions/reduce-sum.69b6d1f4.json","lastModified":1796046562691,"size":20064});
-registerFile("./_generated/executions/vector-add-double.json", {"name":"./_generated/executions/vector-add-double.json","mimeType":"application/json","path":"./_file/_generated/executions/vector-add-double.165e2a78.json","lastModified":1796046562692,"size":93822});
-registerFile("./_generated/executions/vector-add-inplace.json", {"name":"./_generated/executions/vector-add-inplace.json","mimeType":"application/json","path":"./_file/_generated/executions/vector-add-inplace.5010b3dc.json","lastModified":1796046562694,"size":93705});
-registerFile("./_generated/executions/vector-add-single.json", {"name":"./_generated/executions/vector-add-single.json","mimeType":"application/json","path":"./_file/_generated/executions/vector-add-single.5838c745.json","lastModified":1796046562694,"size":93808});
-registerFile("./_generated/executions/vector-add-small-tiles.json", {"name":"./_generated/executions/vector-add-small-tiles.json","mimeType":"application/json","path":"./_file/_generated/executions/vector-add-small-tiles.f3f4eb93.json","lastModified":1796046562695,"size":99211});
-registerFile("./_generated/flashkda-license.txt", {"name":"./_generated/flashkda-license.txt","mimeType":"text/plain","path":"./_file/_generated/flashkda-license.05f17506.txt","lastModified":1796046562697,"size":1067});
-registerFile("./_generated/hardware/ascend-950.json", {"name":"./_generated/hardware/ascend-950.json","mimeType":"application/json","path":"./_file/_generated/hardware/ascend-950.d143eff9.json","lastModified":1796046562605,"size":12557});
-registerFile("./_generated/hardware/ascend-a3.json", {"name":"./_generated/hardware/ascend-a3.json","mimeType":"application/json","path":"./_file/_generated/hardware/ascend-a3.e049ac2d.json","lastModified":1796046562606,"size":10803});
-registerFile("./_generated/hardware/cuda-sm90.json", {"name":"./_generated/hardware/cuda-sm90.json","mimeType":"application/json","path":"./_file/_generated/hardware/cuda-sm90.cb6a3537.json","lastModified":1796046562607,"size":4234});
-registerFile("./_generated/sources/kda-950-pregram.json", {"name":"./_generated/sources/kda-950-pregram.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-950-pregram.151bfe12.json","lastModified":1796046562619,"size":56932});
-registerFile("./_generated/sources/kda-950-recurrence.json", {"name":"./_generated/sources/kda-950-recurrence.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-950-recurrence.bc6a772a.json","lastModified":1796046562631,"size":70689});
-registerFile("./_generated/sources/kda-950-solve.json", {"name":"./_generated/sources/kda-950-solve.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-950-solve.d5454017.json","lastModified":1796046562646,"size":37270});
-registerFile("./_generated/sources/kda-a3-pregram.json", {"name":"./_generated/sources/kda-a3-pregram.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-a3-pregram.7607c66e.json","lastModified":1796046562657,"size":48766});
-registerFile("./_generated/sources/kda-a3-recurrence.json", {"name":"./_generated/sources/kda-a3-recurrence.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-a3-recurrence.17efe0fc.json","lastModified":1796046562671,"size":64055});
-registerFile("./_generated/sources/kda-a3-solve.json", {"name":"./_generated/sources/kda-a3-solve.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-a3-solve.be1252b8.json","lastModified":1796046562686,"size":34531});
-registerFile("./_generated/sources/kda-cuda-prepare.json", {"name":"./_generated/sources/kda-cuda-prepare.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-cuda-prepare.1adcf8fb.json","lastModified":1796046562688,"size":34175});
-registerFile("./_generated/sources/kda-cuda-recurrence.json", {"name":"./_generated/sources/kda-cuda-recurrence.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-cuda-recurrence.41b784be.json","lastModified":1796046562691,"size":48386});
+registerFile("./_generated/executions/ascend-950-vf-reuse.json", {"name":"./_generated/executions/ascend-950-vf-reuse.json","mimeType":"application/json","path":"./_file/_generated/executions/ascend-950-vf-reuse.96a346cb.json","lastModified":1796053562497,"size":16211});
+registerFile("./_generated/executions/b200-tcgen05-mma.json", {"name":"./_generated/executions/b200-tcgen05-mma.json","mimeType":"application/json","path":"./_file/_generated/executions/b200-tcgen05-mma.b12505a1.json","lastModified":1796053562499,"size":33544});
+registerFile("./_generated/executions/exp-double.json", {"name":"./_generated/executions/exp-double.json","mimeType":"application/json","path":"./_file/_generated/executions/exp-double.4d0eedc9.json","lastModified":1796053562499,"size":66707});
+registerFile("./_generated/executions/h200-lsu-vector-add.json", {"name":"./_generated/executions/h200-lsu-vector-add.json","mimeType":"application/json","path":"./_file/_generated/executions/h200-lsu-vector-add.0dfa3877.json","lastModified":1796053562500,"size":2684});
+registerFile("./_generated/executions/kda-950-pregram.json", {"name":"./_generated/executions/kda-950-pregram.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-950-pregram.9aea260a.json","lastModified":1796053562512,"size":2289063});
+registerFile("./_generated/executions/kda-950-recurrence.json", {"name":"./_generated/executions/kda-950-recurrence.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-950-recurrence.4b482ad8.json","lastModified":1796053562524,"size":2291588});
+registerFile("./_generated/executions/kda-950-solve.json", {"name":"./_generated/executions/kda-950-solve.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-950-solve.5a379a3e.json","lastModified":1796053562538,"size":2518244});
+registerFile("./_generated/executions/kda-a3-pregram.json", {"name":"./_generated/executions/kda-a3-pregram.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-a3-pregram.f4b05f93.json","lastModified":1796053562549,"size":2184471});
+registerFile("./_generated/executions/kda-a3-recurrence.json", {"name":"./_generated/executions/kda-a3-recurrence.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-a3-recurrence.b1dd9ea6.json","lastModified":1796053562562,"size":2517734});
+registerFile("./_generated/executions/kda-a3-solve.json", {"name":"./_generated/executions/kda-a3-solve.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-a3-solve.9efefd2d.json","lastModified":1796053562575,"size":2563999});
+registerFile("./_generated/executions/kda-cuda-prepare.json", {"name":"./_generated/executions/kda-cuda-prepare.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-cuda-prepare.782543a4.json","lastModified":1796053562577,"size":97860});
+registerFile("./_generated/executions/kda-cuda-recurrence.json", {"name":"./_generated/executions/kda-cuda-recurrence.json","mimeType":"application/json","path":"./_file/_generated/executions/kda-cuda-recurrence.cf0d124a.json","lastModified":1796053562580,"size":300054});
+registerFile("./_generated/executions/reduce-sum.json", {"name":"./_generated/executions/reduce-sum.json","mimeType":"application/json","path":"./_file/_generated/executions/reduce-sum.69b6d1f4.json","lastModified":1796053562581,"size":20064});
+registerFile("./_generated/executions/vector-add-double.json", {"name":"./_generated/executions/vector-add-double.json","mimeType":"application/json","path":"./_file/_generated/executions/vector-add-double.165e2a78.json","lastModified":1796053562583,"size":93822});
+registerFile("./_generated/executions/vector-add-inplace.json", {"name":"./_generated/executions/vector-add-inplace.json","mimeType":"application/json","path":"./_file/_generated/executions/vector-add-inplace.5010b3dc.json","lastModified":1796053562583,"size":93705});
+registerFile("./_generated/executions/vector-add-single.json", {"name":"./_generated/executions/vector-add-single.json","mimeType":"application/json","path":"./_file/_generated/executions/vector-add-single.5838c745.json","lastModified":1796053562584,"size":93808});
+registerFile("./_generated/executions/vector-add-small-tiles.json", {"name":"./_generated/executions/vector-add-small-tiles.json","mimeType":"application/json","path":"./_file/_generated/executions/vector-add-small-tiles.f3f4eb93.json","lastModified":1796053562586,"size":99211});
+registerFile("./_generated/flashkda-license.txt", {"name":"./_generated/flashkda-license.txt","mimeType":"text/plain","path":"./_file/_generated/flashkda-license.05f17506.txt","lastModified":1796053562587,"size":1067});
+registerFile("./_generated/hardware/ascend-950.json", {"name":"./_generated/hardware/ascend-950.json","mimeType":"application/json","path":"./_file/_generated/hardware/ascend-950.93e2f74b.json","lastModified":1796053562494,"size":17108});
+registerFile("./_generated/hardware/ascend-a3.json", {"name":"./_generated/hardware/ascend-a3.json","mimeType":"application/json","path":"./_file/_generated/hardware/ascend-a3.e049ac2d.json","lastModified":1796053562496,"size":10803});
+registerFile("./_generated/hardware/cuda-sm100-b200.json", {"name":"./_generated/hardware/cuda-sm100-b200.json","mimeType":"application/json","path":"./_file/_generated/hardware/cuda-sm100-b200.ad3cf177.json","lastModified":1796053562496,"size":6648});
+registerFile("./_generated/hardware/cuda-sm90.json", {"name":"./_generated/hardware/cuda-sm90.json","mimeType":"application/json","path":"./_file/_generated/hardware/cuda-sm90.9f525184.json","lastModified":1796053562497,"size":5324});
+registerFile("./_generated/sources/kda-950-pregram.json", {"name":"./_generated/sources/kda-950-pregram.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-950-pregram.151bfe12.json","lastModified":1796053562512,"size":56932});
+registerFile("./_generated/sources/kda-950-recurrence.json", {"name":"./_generated/sources/kda-950-recurrence.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-950-recurrence.bc6a772a.json","lastModified":1796053562526,"size":70689});
+registerFile("./_generated/sources/kda-950-solve.json", {"name":"./_generated/sources/kda-950-solve.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-950-solve.d5454017.json","lastModified":1796053562538,"size":37270});
+registerFile("./_generated/sources/kda-a3-pregram.json", {"name":"./_generated/sources/kda-a3-pregram.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-a3-pregram.7607c66e.json","lastModified":1796053562550,"size":48766});
+registerFile("./_generated/sources/kda-a3-recurrence.json", {"name":"./_generated/sources/kda-a3-recurrence.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-a3-recurrence.17efe0fc.json","lastModified":1796053562562,"size":64055});
+registerFile("./_generated/sources/kda-a3-solve.json", {"name":"./_generated/sources/kda-a3-solve.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-a3-solve.be1252b8.json","lastModified":1796053562577,"size":34531});
+registerFile("./_generated/sources/kda-cuda-prepare.json", {"name":"./_generated/sources/kda-cuda-prepare.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-cuda-prepare.1adcf8fb.json","lastModified":1796053562578,"size":34175});
+registerFile("./_generated/sources/kda-cuda-recurrence.json", {"name":"./_generated/sources/kda-cuda-recurrence.json","mimeType":"application/json","path":"./_file/_generated/sources/kda-cuda-recurrence.41b784be.json","lastModified":1796053562581,"size":48386});
 
-define({id: "982cb516", inputs: ["FileAttachment","display"], outputs: ["executionViewer","executionWorkflow","workspaceHeader","executionAttachments","attachments","operatorGroups","sourceLicense"], body: async (FileAttachment,display) => {
-const [{executionViewer}, {executionWorkflow}, {workspaceHeader}, {executionAttachments}, {attachments, operatorGroups}] = await Promise.all([import("./_import/components/execution-viewer.33e70277.js"), import("./_import/components/execution-workflow.e85d9bda.js"), import("./_import/components/workspace-header.717a4038.js"), import("./_import/components/execution-attachments.f17da5e0.js"), import("./_import/_generated/execution-catalog.6612ba10.js")]);
-const sourceLicense = await FileAttachment("./_generated/flashkda-license.txt").url();
-display(workspaceHeader("operators", {sourceLicense}));
-return {executionViewer,executionWorkflow,workspaceHeader,executionAttachments,attachments,operatorGroups,sourceLicense};
+define({id: "32ce6447", inputs: ["display"], outputs: ["executionViewer","executionWorkflow","workspaceHeader","executionAttachments","attachments","operatorGroups","flashKdaLicense","project","sourceLicense"], body: async (display) => {
+const [{executionViewer}, {executionWorkflow}, {workspaceHeader}, {executionAttachments}, {attachments, operatorGroups}, {flashKdaLicense, project}] = await Promise.all([import("./_import/components/execution-viewer.81a9fbfc.js"), import("./_import/components/execution-workflow.584e1f5c.js"), import("./_import/components/workspace-header.4867df32.js"), import("./_import/components/execution-attachments.f17da5e0.js"), import("./_import/_generated/execution-catalog.a0947df9.js"), import("./_import/_generated/workspace-settings.72f33807.js")]);
+const sourceLicense = await flashKdaLicense?.();
+display(workspaceHeader("operators", {sourceLicense, project}));
+return {executionViewer,executionWorkflow,workspaceHeader,executionAttachments,attachments,operatorGroups,flashKdaLicense,project,sourceLicense};
 }});
 
 define({id: "9c7baf72", inputs: ["executionAttachments","attachments"], outputs: ["assets","loadExecution"], body: (executionAttachments,attachments) => {
@@ -103,18 +108,19 @@ const operator = view(variantPicker);
 return {variantPicker,operator};
 }});
 
-define({id: "a1859f3a", inputs: ["operator","operatorGroup","display"], outputs: ["scope"], body: (operator,operatorGroup,display) => {
+define({id: "81fff246", inputs: ["project","operator","operatorGroup","display"], outputs: ["scope"], body: (project,operator,operatorGroup,display) => {
 const scope = document.createElement("span");
 scope.className = "workspace-scope";
-scope.textContent = operator.id.startsWith("kda-cuda") ? "CUDA SM90 · CHUNK 16 × D 128 · FP32 初末态 · 一个 CTA · 演示时间" : operatorGroup.id === "kda"
+scope.textContent = project ? [operator.hardwareLabel, operator.scope].filter(Boolean).join(" · ")
+  : operator.scope ?? (operator.id.startsWith("kda-cuda") ? "CUDA SM90 · CHUNK 16 × D 128 · FP32 初末态 · 一个 CTA · 演示时间" : operatorGroup.id === "kda"
   ? "完整流程 · M64 / D128 · 2 head 槽 × 2 chunk · 演示时间"
-  : "A3 · 代表核组 1 AIC + 2 AIV · 仅 AIV 0 工作 · 演示时间";
+  : "A3 · 代表核组 1 AIC + 2 AIV · 仅 AIV 0 工作 · 演示时间");
 display(scope);
 return {scope};
 }});
 
-define({id: "a71a95bf", inputs: ["invalidation","loadExecution","assets","operator","display","executionWorkflow","operatorGroup","AbortController","executionViewer"], outputs: ["viewerOptions"], body: async (invalidation,loadExecution,assets,operator,display,executionWorkflow,operatorGroup,AbortController,executionViewer) => {
-const viewerOptions = {invalidation, loadExecution, loadSource: assets.source};
+define({id: "e1535565", inputs: ["invalidation","loadExecution","project","assets","operator","display","executionWorkflow","operatorGroup","AbortController","executionViewer"], outputs: ["viewerOptions"], body: async (invalidation,loadExecution,project,assets,operator,display,executionWorkflow,operatorGroup,AbortController,executionViewer) => {
+const viewerOptions = {invalidation, loadExecution, loadSource: project ? undefined : assets.source};
 if (operator.stages) {
   display(executionWorkflow(operator, {
     ...viewerOptions,
@@ -152,14 +158,14 @@ return {viewerOptions};
 <body>
 <div id="observablehq-center">
 <main id="observablehq-main" class="observablehq">
-<div class="observablehq observablehq--block"><!--:982cb516:--></div>
+<div class="observablehq observablehq--block"><!--:32ce6447:--></div>
 <div class="observablehq observablehq--block"><!--:9c7baf72:--></div>
 <section class="workspace-context">
 <div class="observablehq observablehq--block"><!--:6e70c49e:--></div>
 <div class="observablehq observablehq--block"><!--:60c2cc45:--></div>
-<div class="observablehq observablehq--block"><!--:a1859f3a:--></div>
+<div class="observablehq observablehq--block"><!--:81fff246:--></div>
 </section>
-<div class="observablehq observablehq--block"><!--:a71a95bf:--></div>
+<div class="observablehq observablehq--block"><!--:e1535565:--></div>
 </main>
 </div>
 </body>

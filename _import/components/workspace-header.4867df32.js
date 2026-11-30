@@ -1,5 +1,5 @@
 // Shared page chrome; Observable continues to own routing and reactivity.
-export function workspaceHeader(active = 'operators', {sourceLicense} = {}) {
+export function workspaceHeader(active = 'operators', {sourceLicense, project} = {}) {
   const items = [
     ['operators', './', '算子演示'],
     ['profile', './profile.html', 'Profile'],
@@ -10,12 +10,13 @@ export function workspaceHeader(active = 'operators', {sourceLicense} = {}) {
   const brand = document.createElement('a');
   brand.className = 'workspace-brand';
   brand.href = './';
-  brand.setAttribute('aria-label', 'ASCEND · 算子可视化首页');
-  brand.textContent = 'ASCEND · 算子可视化';
+  brand.setAttribute('aria-label', project?.title ?? 'ASCEND · 算子可视化首页');
+  brand.textContent = project?.title ?? 'ASCEND · 算子可视化';
   const nav = document.createElement('nav');
   nav.className = 'workspace-nav';
   nav.setAttribute('aria-label', '可视化工作区');
   for (const [key, href, text] of items) {
+    if (project && key === 'profile') continue;
     const link = document.createElement('a');
     link.href = href;
     link.textContent = text;
