@@ -12,7 +12,9 @@ In the pinned engine checkout, read `docs/execution-model-contract.md` for the f
 
 ## Built-in hardware
 
-Use the existing `hardware/<id>.json` as the source of unit IDs, capacities and directed routes. Available IDs are `ascend-a3`, `ascend-950`, and `cuda-sm90`. Check the route in the selected view before assigning a transfer or compute resource. A missing route or chip limits the part of the operator that can be modeled.
+Use the existing `hardware/<id>.json` as the source of unit IDs, capacities and directed routes. Available IDs are `ascend-a3`, `ascend-950`, `cuda-sm90` (H200), and `cuda-sm100-b200` (B200). Check the route in the selected view before assigning a transfer or compute resource. A missing route or chip limits the part of the operator that can be modeled.
+
+Use explicit SIMD RF slots for a 950 VF with source-visible register operations. The existing aggregate UB/Vector routes cover plans written at UB granularity. On H200 and B200, choose LSU for ordinary global loads and stores, and TMA for asynchronous bulk global/shared transfers. On B200, `tcgen05.mma` writes its accumulator to TMEM, and `tcgen05.ld` brings values into the thread RF for scalar arithmetic. State the MMA tile and the epilogue slice in the execution scope when they differ.
 
 ## Minimal example
 
