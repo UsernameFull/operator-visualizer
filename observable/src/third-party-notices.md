@@ -6,11 +6,13 @@ toc: false
 
 ```js
 import {workspaceHeader} from "./components/workspace-header.js";
-const sourceLicense = await FileAttachment("./_generated/flashkda-license.txt").url();
-display(workspaceHeader("notices", {sourceLicense}));
+import {flashKdaLicense, project} from "./_generated/workspace-settings.js";
+const sourceLicense = await flashKdaLicense?.();
+display(workspaceHeader("notices", {sourceLicense, project}));
+if (sourceLicense) display("FlashKDA 固定源码快照的 MIT 全文可通过上方链接读取。");
 ```
 
-以下为静态构建分发的浏览器组件及其完整版权、许可文本。FlashKDA 固定源码快照的 MIT 全文可通过上方链接读取。
+以下为静态构建分发的浏览器组件及其完整版权、许可文本。
 
 | 组件 | 静态文件 |
 | --- | --- |

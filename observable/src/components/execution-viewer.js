@@ -440,7 +440,12 @@ export function executionViewer(spec,{invalidation,comparisons=[],loadSource,loa
   view.flowMode='demo';
   const stage=element('section','ev-stage');
   const stageFooter=element('footer','ev-stage-footer'),gridKey=element('div','ev-grid-key');
-  gridKey.innerHTML='<span>■ 片上 1 KiB / 格</span><span>● GM 8 KiB / 格</span><span>实色：有效 · 浅色：待写 · 底部色带：覆盖写入</span><span>移动点 ≤ 1 KiB · 含计算读写</span><span>虚线：本执行未使用的硬件通路</span>';
+  const gridSizes = new Map(hardware.units.filter(unit => hardwareView.memories[unit.id]?.display === 'capacity-grid')
+    .map(unit => [unit.cellBytes, '■ ' + fmt(unit.cellBytes) + ' / 格']));
+  for (const text of [...gridSizes.values(), '实色：有效 · 浅色：待写 · 底部色带：覆盖写入',
+    '移动点 ≤ 1 KiB · 含计算读写', '虚线：本执行未使用的硬件通路']) {
+    gridKey.append(element('span', null, text));
+  }
   gridKey.title='浅灰格未绑定本任务槽位；逻辑网格不声明真实物理地址。核边框表示归属，连线表示当前实现的数据通路。计算读写分段为事件内的展示节奏；字节范围来自事件，数据有效性仍在事件完成时提交。';
   stageFooter.append(legend,gridKey);stage.append(view.svg,stageFooter);
   panelStack.add({id:'hardware',title:'硬件与数据流',note:'悬停查看形状 · 点击检查槽位',content:stage,open:true});

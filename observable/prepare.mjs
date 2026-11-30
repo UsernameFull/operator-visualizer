@@ -6,6 +6,7 @@ import {collectExampleFiles, executionPickerGroups, readExample, verifyWorkflows
 import {publicProfile} from '../scripts/public-profile.mjs';
 import {checkSourceEvidence} from '../scripts/check-source-evidence.mjs';
 import {sourceRoot} from '../scripts/source-root.mjs';
+import {catalogModule, workspaceModule} from './catalog.mjs';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const examples = path.resolve(directory, '../examples');
@@ -72,16 +73,10 @@ for (const {filename, spec, label, warnings} of inputs) {
   console.log(`Prepared ${label}`);
 }
 
-// Literal calls let Observable include and fingerprint each static attachment.
-// The arrow functions defer even attachment resolution until a plan is opened.
-const registry = Object.entries(attachments).map(([id, attachment]) =>
-  '  ' + JSON.stringify(id) + ': () => FileAttachment(' + JSON.stringify(attachment) + ')').join(',\n');
-await writeAttachment(path.join(generated, 'execution-catalog.js'),
-  'import {FileAttachment} from "observablehq:stdlib";\n' +
-  'export const operatorGroups = ' + JSON.stringify(operatorGroups) + ';\n' +
-  'export const attachments = {\n' + registry + '\n};\n');
+await writeAttachment(path.join(generated, 'execution-catalog.js'), catalogModule(operatorGroups, attachments));
 const license = await fs.readFile(new URL('LICENSE', sourceRoot));
 await writeAttachment(path.join(generated, 'flashkda-license.txt'), license);
+await writeAttachment(path.join(generated, 'workspace-settings.js'), workspaceModule());
 console.log(`Prepared ${Object.keys(excerpts.entries).length} source excerpts`);
 
 try { await pruneStale(generated); }

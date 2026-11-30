@@ -9,14 +9,14 @@ const summaries={
 const node=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text)n.textContent=text;return n;};
 
 /** One page, separate allocation plans, verified GM boundaries, optional stage-to-stage playback. */
-export function executionWorkflow({stages,incoming},{invalidation,loadExecution,loadSource,comparisonStages=[]}={}) {
+export function executionWorkflow({stages,incoming,projectWorkflow},{invalidation,loadExecution,loadSource,comparisonStages=[]}={}) {
   const root=node('section','execution-workflow');
-  root.setAttribute('aria-label','KDA 完整计算流程');
+  root.setAttribute('aria-label',projectWorkflow ?? 'KDA 完整计算流程');
   const header=node('div','ew-header'),nav=node('div','ew-stages'),continuous=node('button','ew-play-all','从头连播'),status=node('span','ew-status');
   nav.setAttribute('role','group');nav.setAttribute('aria-label','计算阶段');continuous.type='button';
   header.append(nav,continuous,status);root.append(header);
   const summary=node('p','ew-summary'),handoff=node('p','ew-handoff'),method=node('details','ew-method'),content=node('div','ew-content');root.append(summary,handoff,method,content);
-  const buttons=stages.map((spec,i)=>{const b=node('button',null,`${i+1} · ${labels[spec.stage]??spec.title}`);b.type='button';b.addEventListener('click',()=>{running=false;mount(i);});nav.append(b);return b;});
+  const buttons=stages.map((spec,i)=>{const b=node('button',null,`${i+1} · ${projectWorkflow ? spec.label : (labels[spec.stage]??spec.title)}`);b.type='button';b.addEventListener('click',()=>{running=false;mount(i);});nav.append(b);return b;});
   let current=0,running=false,destroyed=false,dispose,request,speed=1;
   async function mount(index,autoPlay=false){
     if(destroyed)return;
@@ -46,9 +46,9 @@ export function executionWorkflow({stages,incoming},{invalidation,loadExecution,
   }
   function renderStage(spec,hardware,phase,autoPlay){
     const index=current;
-    summary.textContent=hardware.id==='cuda-sm90' ? spec.description : (summaries[spec.metadata.stage]??spec.description);
+    summary.textContent=projectWorkflow ? (phase.scope ?? spec.description ?? '') : hardware.id==='cuda-sm90' ? spec.description : (summaries[spec.metadata.stage]??spec.description);
     const inputs=incoming[spec.id];
-    handoff.textContent=inputs.length?`GM 交接：${inputs.join('、')} 来自前序阶段；片上缓冲按当前 kernel 单独展示。`:(spec.metadata.handoffNote ?? 'M64 / D128 · 两个 head 槽 × 两个 chunk · 默认分支 · 演示时间');
+    handoff.textContent=inputs.length?`GM 交接：${inputs.join('、')} 来自前序阶段；片上缓冲按当前 kernel 单独展示。`:(spec.metadata.handoffNote ?? (projectWorkflow ? '' : 'M64 / D128 · 两个 head 槽 × 两个 chunk · 默认分支 · 演示时间'));
     const calculation=spec.metadata.formulas??spec.metadata.computation;
     const formulas=calculation&&typeof calculation==='object'?Object.entries(calculation).map(([name,value])=>`${name}：${value}`):[calculation].filter(Boolean);
     const notes=[...(spec.notes??[spec.metadata.scope,spec.metadata.slotNote]),spec.metadata.selection?.aivOwnership];
@@ -77,7 +77,7 @@ export function executionWorkflow({stages,incoming},{invalidation,loadExecution,
       onSpeedChange:value=>{speed=value;},onComplete:()=>{
         if(!running||destroyed)return;
         if(current+1<stages.length)mount(current+1,true);
-        else{running=false;status.textContent='完整流程已结束 · 输出与最终状态已写回';}
+        else{running=false;status.textContent=projectWorkflow ? '完整流程已结束' : '完整流程已结束 · 输出与最终状态已写回';}
       }});
     if (!viewer.playback) throw new Error(viewer.textContent);
     content.replaceChildren(viewer);

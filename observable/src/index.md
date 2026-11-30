@@ -10,8 +10,9 @@ import {executionWorkflow} from "./components/execution-workflow.js";
 import {workspaceHeader} from "./components/workspace-header.js";
 import {executionAttachments} from "./components/execution-attachments.js";
 import {attachments, operatorGroups} from "./_generated/execution-catalog.js";
-const sourceLicense = await FileAttachment("./_generated/flashkda-license.txt").url();
-display(workspaceHeader("operators", {sourceLicense}));
+import {flashKdaLicense, project} from "./_generated/workspace-settings.js";
+const sourceLicense = await flashKdaLicense?.();
+display(workspaceHeader("operators", {sourceLicense, project}));
 ```
 
 ```js
@@ -47,7 +48,8 @@ const operator = view(variantPicker);
 ```js
 const scope = document.createElement("span");
 scope.className = "workspace-scope";
-scope.textContent = operator.id.startsWith("kda-cuda") ? "CUDA SM90 · CHUNK 16 × D 128 · FP32 初末态 · 一个 CTA · 演示时间" : operatorGroup.id === "kda"
+scope.textContent = project ? [operator.hardwareLabel, operator.scope].filter(Boolean).join(" · ")
+  : operator.id.startsWith("kda-cuda") ? "CUDA SM90 · CHUNK 16 × D 128 · FP32 初末态 · 一个 CTA · 演示时间" : operatorGroup.id === "kda"
   ? "完整流程 · M64 / D128 · 2 head 槽 × 2 chunk · 演示时间"
   : "A3 · 代表核组 1 AIC + 2 AIV · 仅 AIV 0 工作 · 演示时间";
 display(scope);
@@ -56,7 +58,7 @@ display(scope);
 </section>
 
 ```js
-const viewerOptions = {invalidation, loadExecution, loadSource: assets.source};
+const viewerOptions = {invalidation, loadExecution, loadSource: project ? undefined : assets.source};
 if (operator.stages) {
   display(executionWorkflow(operator, {
     ...viewerOptions,
