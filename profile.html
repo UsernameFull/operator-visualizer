@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="generator" content="Observable Framework v1.13.4">
+<title>Profile | 算子执行可视化</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&amp;display=swap" crossorigin>
+<link rel="preload" as="style" href="./_import/observable.18995658.css">
+<link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&amp;display=swap" crossorigin>
+<link rel="stylesheet" type="text/css" href="./_import/observable.18995658.css">
+<link rel="modulepreload" href="./_observablehq/client.289f128d.js">
+<link rel="modulepreload" href="./_observablehq/runtime.13bc3751.js">
+<link rel="modulepreload" href="./_observablehq/stdlib.099e91c9.js">
+<link rel="modulepreload" href="./_import/components/profiler-viewer.dae76a9d.js">
+<link rel="modulepreload" href="./_import/components/workspace-header.717a4038.js">
+<link rel="modulepreload" href="./_import/components/profiler-import.2165f8ba.js">
+<link rel="modulepreload" href="./_import/components/workspace-panels.31365a21.js">
+<script type="module">
+
+import {define} from "./_observablehq/client.289f128d.js";
+import {registerFile} from "./_observablehq/stdlib.099e91c9.js";
+
+registerFile("./_generated/profiles/kda-h96-20261016.json", {"name":"./_generated/profiles/kda-h96-20261016.json","mimeType":"application/json","path":"./_file/_generated/profiles/kda-h96-20261016.7f502513.json","lastModified":1796046562697,"size":14647});
+
+define({id: "992622ac", inputs: ["display"], outputs: ["profilerViewer","workspaceHeader"], body: async (display) => {
+const [{profilerViewer}, {workspaceHeader}] = await Promise.all([import("./_import/components/profiler-viewer.dae76a9d.js"), import("./_import/components/workspace-header.717a4038.js")]);
+
+display(workspaceHeader("profile"));
+return {profilerViewer,workspaceHeader};
+}});
+
+define({id: "51c01239", inputs: ["FileAttachment"], outputs: ["historicalProfile"], body: (FileAttachment) => {
+const historicalProfile = FileAttachment("./_generated/profiles/kda-h96-20261016.json").json();
+return {historicalProfile};
+}});
+
+define({id: "3816b241", inputs: ["display","profilerViewer","historicalProfile","invalidation"], body: (display,profilerViewer,historicalProfile,invalidation) => {
+display(profilerViewer(historicalProfile, {invalidation}));
+}});
+
+</script>
+</head>
+<body>
+<div id="observablehq-center">
+<main id="observablehq-main" class="observablehq">
+<div class="observablehq observablehq--block"><!--:992622ac:--></div>
+<div class="observablehq observablehq--block"><!--:51c01239:--></div>
+<div class="observablehq observablehq--block"><!--:3816b241:--></div>
+</main>
+</div>
+</body>
+</html>

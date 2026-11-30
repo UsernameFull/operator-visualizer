@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="generator" content="Observable Framework v1.13.4">
+<title>第三方许可 | 算子执行可视化</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&amp;display=swap" crossorigin>
+<link rel="preload" as="style" href="./_import/observable.18995658.css">
+<link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&amp;display=swap" crossorigin>
+<link rel="stylesheet" type="text/css" href="./_import/observable.18995658.css">
+<link rel="modulepreload" href="./_observablehq/client.289f128d.js">
+<link rel="modulepreload" href="./_observablehq/runtime.13bc3751.js">
+<link rel="modulepreload" href="./_observablehq/stdlib.099e91c9.js">
+<link rel="modulepreload" href="./_import/components/workspace-header.717a4038.js">
+<script type="module">
+
+import {define} from "./_observablehq/client.289f128d.js";
+import {registerFile} from "./_observablehq/stdlib.099e91c9.js";
+
+registerFile("./_generated/flashkda-license.txt", {"name":"./_generated/flashkda-license.txt","mimeType":"text/plain","path":"./_file/_generated/flashkda-license.05f17506.txt","lastModified":1796046562697,"size":1067});
+
+define({id: "8cac7b0f", inputs: ["FileAttachment","display"], outputs: ["workspaceHeader","sourceLicense"], body: async (FileAttachment,display) => {
+const {workspaceHeader} = await import("./_import/components/workspace-header.717a4038.js");
+const sourceLicense = await FileAttachment("./_generated/flashkda-license.txt").url();
+display(workspaceHeader("notices", {sourceLicense}));
+return {workspaceHeader,sourceLicense};
+}});
+
+</script>
+</head>
+<body>
+<div id="observablehq-center">
+<main id="observablehq-main" class="observablehq">
+<div class="observablehq observablehq--block"><!--:8cac7b0f:--></div>
+<p>以下为静态构建分发的浏览器组件及其完整版权、许可文本。FlashKDA 固定源码快照的 MIT 全文可通过上方链接读取。</p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>静态文件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Observable Framework 1.13.4</td>
+<td><code>_observablehq/client.*.js</code>、<code>stdlib.*.js</code>、客户端包装模块与样式</td>
+</tr>
+<tr>
+<td>Observable Runtime 6.1.0、Observable Inspector 5.0.1</td>
+<td>与 Framework 包装模块和 isoformat 合并到 <code>_observablehq/runtime.*.js</code></td>
+</tr>
+<tr>
+<td>Observable Inputs 0.12.0</td>
+<td><code>_observablehq/stdlib/inputs.*.js</code>、<code>inputs.*.css</code>，JS 内含 isoformat</td>
+</tr>
+<tr>
+<td>htl 1.0.0</td>
+<td>Inputs 导入 <code>_npm/htl@1.0.0/*.js</code></td>
+</tr>
+<tr>
+<td>isoformat 0.2.1</td>
+<td>Runtime 和 Inputs 的内联代码，以及 Framework 生成的 <code>_npm/isoformat@0.2.1/*.js</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="observablehq-framework-1-13-4" tabindex="-1"><a class="observablehq-header-anchor" href="#observablehq-framework-1-13-4">@observablehq/framework 1.13.4</a></h2>
+<p><code>package/LICENSE</code> 的 SHA-256 为 <code>33a25191a182e33b31d86ad87a1b338934cefd1268d783d95785b2190d4fce7f</code>。<a href="https://registry.npmjs.org/@observablehq/framework/-/framework-1.13.4.tgz" target="_blank" rel="noopener noreferrer">npm 发行包</a> · <a href="https://raw.githubusercontent.com/observablehq/framework/c1c2b2653a0287cbb2fcb4938ee1f74436465bc1/LICENSE" target="_blank" rel="noopener noreferrer">发行提交的许可</a></p>
+<pre data-language="text"><code class="language-text">Copyright 2023-2024 Observable, Inc.
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+</code></pre>
+<h2 id="observablehq-runtime-6-1-0" tabindex="-1"><a class="observablehq-header-anchor" href="#observablehq-runtime-6-1-0">@observablehq/runtime 6.1.0</a></h2>
+<p><code>package/LICENSE</code> 的 SHA-256 为 <code>bf1f93ce78130e8d63ec6b4d3d1f2fc35a749ac46350013236e0e732f46453c5</code>。<a href="https://registry.npmjs.org/@observablehq/runtime/-/runtime-6.1.0.tgz" target="_blank" rel="noopener noreferrer">npm 发行包</a> · <a href="https://raw.githubusercontent.com/observablehq/runtime/d52584db5b76d7ab0fd5a47189dddb85893ec45f/LICENSE" target="_blank" rel="noopener noreferrer">发行提交的许可</a></p>
+<pre data-language="text"><code class="language-text">Copyright 2018-2024 Observable, Inc.
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+</code></pre>
+<h2 id="observablehq-inspector-5-0-1" tabindex="-1"><a class="observablehq-header-anchor" href="#observablehq-inspector-5-0-1">@observablehq/inspector 5.0.1</a></h2>
+<p><code>package/LICENSE</code> 的 SHA-256 为 <code>bf1f93ce78130e8d63ec6b4d3d1f2fc35a749ac46350013236e0e732f46453c5</code>。<a href="https://registry.npmjs.org/@observablehq/inspector/-/inspector-5.0.1.tgz" target="_blank" rel="noopener noreferrer">npm 发行包</a> · <a href="https://raw.githubusercontent.com/observablehq/inspector/dba0354491fae7873d72f7cba485c356bac7c8fe/LICENSE" target="_blank" rel="noopener noreferrer">发行提交的许可</a></p>
+<pre data-language="text"><code class="language-text">Copyright 2018-2024 Observable, Inc.
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+</code></pre>
+<h2 id="observablehq-inputs-0-12-0" tabindex="-1"><a class="observablehq-header-anchor" href="#observablehq-inputs-0-12-0">@observablehq/inputs 0.12.0</a></h2>
+<p><code>package/LICENSE</code> 的 SHA-256 为 <code>7f929e6c5e0d434041d8e7425c012a49e051f7b27583ee9a39f74e323d083ae2</code>。<a href="https://registry.npmjs.org/@observablehq/inputs/-/inputs-0.12.0.tgz" target="_blank" rel="noopener noreferrer">npm 发行包</a> · <a href="https://raw.githubusercontent.com/observablehq/inputs/7ae53c757080b99ca3b498653cf2bc49bf8125a1/LICENSE" target="_blank" rel="noopener noreferrer">发行提交的许可</a></p>
+<pre data-language="text"><code class="language-text">Copyright 2021–2024 Observable, Inc.
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+</code></pre>
+<h2 id="htl-1-0-0" tabindex="-1"><a class="observablehq-header-anchor" href="#htl-1-0-0">htl 1.0.0</a></h2>
+<p><code>package/LICENSE</code> 的 SHA-256 为 <code>dfbe8087b4f047679121abcf24ae28c0a54283a30d0e1c73ecea8cf2b1938e43</code>。<a href="https://registry.npmjs.org/htl/-/htl-1.0.0.tgz" target="_blank" rel="noopener noreferrer">npm 发行包</a> · <a href="https://raw.githubusercontent.com/observablehq/htl/7633622032fbd4aa3cc740cb3ea6b6190f7cbbcd/LICENSE" target="_blank" rel="noopener noreferrer">发行提交的许可</a></p>
+<pre data-language="text"><code class="language-text">Copyright 2019-2026 Observable, Inc.
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+</code></pre>
+<h2 id="isoformat-0-2-1" tabindex="-1"><a class="observablehq-header-anchor" href="#isoformat-0-2-1">isoformat 0.2.1</a></h2>
+<p><code>package/LICENSE</code> 的 SHA-256 为 <code>9ea8903938dab5f12c4572d60725069bec2d1b0dc3bcc210b09bae946a5ebb1f</code>。<a href="https://registry.npmjs.org/isoformat/-/isoformat-0.2.1.tgz" target="_blank" rel="noopener noreferrer">npm 发行包</a> · <a href="https://raw.githubusercontent.com/mbostock/isoformat/785ad91225ce3359c99f77d53bec728d0c7468c6/LICENSE" target="_blank" rel="noopener noreferrer">发行提交的许可</a></p>
+<pre data-language="text"><code class="language-text">Copyright 2021 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+</code></pre>
+</main>
+</div>
+</body>
+</html>
