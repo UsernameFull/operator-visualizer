@@ -1,5 +1,23 @@
 ﻿# 算子执行过程可视化
 
+**Operator Visualizer 是一个可安装的 Agent Skill。** 把你自己的算子源码、伪代码或阶段表和目标硬件交给 Agent。Agent 会编写执行 JSON，复用或生成硬件 JSON，完成校验并打开可交互的本机回放网页。
+
+[安装 Skill](https://github.com/UsernameFull/operator-visualizer/tree/main/skills/operator-visualizer) · [在线演示](https://usernamefull.github.io/operator-visualizer/) · [第三方许可](observable/src/third-party-notices.md)
+
+在 Codex 中把下面这句交给 `$skill-installer`。安装后在新会话调用 `$operator-visualizer`。
+
+```text
+$skill-installer 从 https://github.com/UsernameFull/operator-visualizer/tree/main/skills/operator-visualizer 安装 operator-visualizer。
+```
+
+```text
+$operator-visualizer 请建模并打开本机回放。目标是 Ascend A3，输入是 32 个连续 FP32 元素。
+伪代码为 for i in 0..31: y[i] = max(x[i], 0)。
+按一块 tile 建模，GM 读入 UB，Vector 计算后写回 GM。请把时长标为演示值，给我网页地址和可审阅的 JSON。
+```
+
+Agent 使用固定提交的共享引擎，由 Git 和 Node.js 24 LTS 准备依赖。源码、模型和构建产物存放在你的工作区，网页由本机回环地址提供。 [Agent 工作流与命令](skills/operator-visualizer/references/local-project.md)
+
 这是一个 Observable Framework 应用，用事件依赖解释算子的搬运、计算、数据生命周期与缓冲复用。Observable 是唯一的页面、响应式运行和构建入口；普通 ESM 组件投影同一份事件计划，JSON 配置与显示逻辑分离。
 
 首页通过“算子”和“方案”选择执行计划，默认打开 KDA 的 Ascend 950 完整流程。KDA 共有 8 个阶段，支持逐阶段切换和从头连播。每个阶段使用独立内存计划，通过显式 GM 结果交接。
@@ -155,7 +173,7 @@ Profile 构建直接使用版本库内的公开样本。持有原始 CSV 时可�
 
 `prepare.mjs` 把 `hardware/*.json` 与 `examples/` 的目录结构写入 `src/_generated/`，自动发现新 JSON，和 `check` 共用验证入口；附件采用临时文件加重命名写入，避免预览服务读取空文件。同时由 `source-excerpts.mjs` 生成 KDA 源码片段附件，校验固定提交、实际文件 SHA-256 与逐行证据。缺失或不匹配的活跃源码使检查与构建失败。事件详情可展开代码，点击检查会暂停动画；对比方案独有事件也能只读检查。不要手改 `_generated/`。
 
-新增算子时，先定义其 tensor、固定缓冲槽和版本生命周期，再显式展开合法事件及依赖。将纯 JSON 放入 `examples/executions/`，页面增加静态 `FileAttachment("./_generated/executions/文件.json").json()` 与选择项。附件路径必须是静态字符串。执行 JSON 只写 `hardware` id 与单元 id，不写容量、标签或坐标；新增芯片或布局时只改 `hardware/<id>.json`，播放器与执行数据都不需要分支。
+为自己的算子建模时，在独立工作区保存 `project.json`、执行 JSON 和所需的硬件 JSON。项目命令校验模型和可选阶段交接，自动准备附件、选择器与静态预览。仓库内置演示在 `examples/executions/` 与 `scripts/check.mjs` 的目录声明中维护。执行 JSON 引用硬件和单元 ID，容量和布局由硬件 JSON 管理。 [外部项目接入](skills/operator-visualizer/references/local-project.md)
 
 在项目根目录内，完整 KDA 的重生成命令是 `node scripts/build-kda-full.mjs`。专项测试包括 `kda-full-pregram.test.mjs`、`kda-full-solve.test.mjs`、`kda-full-recurrence.test.mjs`、`execution-workflow.test.mjs` 和 `execution-data-movement.test.mjs`，覆盖默认公式与舍入、四个 tile、完整输出 / final state、GM 交接、容量、所有权、回放和 FIXPIPE 不等字节计量。
 
