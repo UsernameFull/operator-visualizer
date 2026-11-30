@@ -151,7 +151,6 @@
           "y": 430,
           "w": 240,
           "h": 260,
-          "label": "TMEM · CTA 上限",
           "display": "capacity-grid"
         },
         "rf": {

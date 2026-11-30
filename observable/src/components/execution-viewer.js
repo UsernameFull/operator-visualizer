@@ -130,6 +130,11 @@ function architecture(plan, colorFor, hardwareView={}, hardware) {
       anchor.summary={state,amount,capacity,description,tip};
       return;
     }
+    if (memory.description) {
+      const tip = svgNode('title');
+      tip.textContent = memory.description;
+      g.prepend(tip);
+    }
     const title=svgNode('text',{x:x+14,y:y+28,'font-size':Math.min(19,w/14),'font-weight':700,fill:'#17232d'});
     const titleName=svgNode('tspan');titleName.textContent=`${label} · `;
     const used=svgNode('tspan',{fill:'#7c858d','font-weight':400});
