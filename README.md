@@ -1,6 +1,6 @@
 ﻿# 算子执行过程可视化
 
-**Operator Visualizer 是一个可安装的 Agent Skill。** 把你自己的算子源码、伪代码或阶段表和目标硬件交给 Agent。Agent 会编写执行 JSON，复用或生成硬件 JSON，完成校验并打开可交互的本机回放网页。
+**Operator Visualizer 是一个可安装的 Agent Skill。** 把你自己的算子源码、伪代码或阶段表交给 Agent，并从 Ascend A3、Ascend 950、CUDA SM90（H200）中选一款芯片。Agent 编写 Execution DSL v3 JSON，在文件中引用仓库内置的硬件 ID，完成校验并打开可交互的本机回放网页。
 
 [安装 Skill](https://github.com/UsernameFull/operator-visualizer/tree/main/skills/operator-visualizer) · [在线演示](https://usernamefull.github.io/operator-visualizer/) · [第三方许可](observable/src/third-party-notices.md)
 
@@ -173,7 +173,7 @@ Profile 构建直接使用版本库内的公开样本。持有原始 CSV 时可�
 
 `prepare.mjs` 把 `hardware/*.json` 与 `examples/` 的目录结构写入 `src/_generated/`，自动发现新 JSON，和 `check` 共用验证入口；附件采用临时文件加重命名写入，避免预览服务读取空文件。同时由 `source-excerpts.mjs` 生成 KDA 源码片段附件，校验固定提交、实际文件 SHA-256 与逐行证据。缺失或不匹配的活跃源码使检查与构建失败。事件详情可展开代码，点击检查会暂停动画；对比方案独有事件也能只读检查。不要手改 `_generated/`。
 
-为自己的算子建模时，在独立工作区保存 `project.json`、执行 JSON 和所需的硬件 JSON。项目命令校验模型和可选阶段交接，自动准备附件、选择器与静态预览。仓库内置演示在 `examples/executions/` 与 `scripts/check.mjs` 的目录声明中维护。执行 JSON 引用硬件和单元 ID，容量和布局由硬件 JSON 管理。 [外部项目接入](skills/operator-visualizer/references/local-project.md)
+为自己的算子建模时，将生成的执行 JSON 直接传给 `node scripts/operator-project.mjs check <执行.json>` 和 `node scripts/operator-project.mjs preview <执行.json>`。把多份执行 JSON 按阶段顺序传入即可校验交接和连播。预览命令自动读取内置硬件、构建页面并提供本机 URL。仓库内置演示在 `examples/executions/` 与 `scripts/check.mjs` 的目录声明中维护。 [执行 JSON 与本机预览](skills/operator-visualizer/references/local-project.md)
 
 在项目根目录内，完整 KDA 的重生成命令是 `node scripts/build-kda-full.mjs`。专项测试包括 `kda-full-pregram.test.mjs`、`kda-full-solve.test.mjs`、`kda-full-recurrence.test.mjs`、`execution-workflow.test.mjs` 和 `execution-data-movement.test.mjs`，覆盖默认公式与舍入、四个 tile、完整输出 / final state、GM 交接、容量、所有权、回放和 FIXPIPE 不等字节计量。
 

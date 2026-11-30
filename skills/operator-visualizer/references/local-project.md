@@ -4,44 +4,29 @@ Use Git, Node.js 24 LTS, npm, and a browser. Get the pinned engine in a separate
 
 ```sh
 git init opv-engine
-git -C opv-engine fetch --depth=1 https://github.com/UsernameFull/operator-visualizer.git 688e8a2ec03da711982bd1b521fd45464562fd9a
+git -C opv-engine fetch --depth=1 https://github.com/UsernameFull/operator-visualizer.git 1edcea5d4b6241e6e0a9db5e2304ac2a8ddfbedd
 git -C opv-engine checkout --detach FETCH_HEAD
 git -C opv-engine rev-parse HEAD
 npm --prefix opv-engine/observable ci
 ```
 
-The reported commit must be `688e8a2ec03da711982bd1b521fd45464562fd9a`. Observable Framework is locked to 1.13.4. Git and the dependency registries may be accessed during engine setup and build. The generated preview uses local assets. A device SDK and operator build are unnecessary.
-
-## Project file
-
-Save this versioned configuration in the user's project directory, with the generated DSL files. The examples below call that directory `operator-model`.
-
-```json
-{
-  "version": 1,
-  "title": "ReLU32 playback",
-  "sourceRoot": ".",
-  "plans": [
-    {"id": "relu32-a3", "path": "relu32-a3.json", "label": "ReLU32", "scope": "One tile, 32 FP32 values, demo timing"}
-  ]
-}
-```
-
-- `plans[].id` matches the execution document ID. Use lowercase letters, digits, and hyphens for project IDs. `label` and `scope` are optional.
-- `hardware` is optional. To use a custom chip, add `"hardware": [{"id": "lab-chip", "path": "lab-chip.json"}]` and use that ID in the execution document. The built-in IDs resolve directly from the engine.
-- `workflows` is optional. A declaration such as `{"id": "pipeline", "label": "Two stages", "stages": ["first", "second"]}` orders registered plans on the same chip and puts their stage controls in one player. Give each plan an off-chip boundary as described in [Modeling](modeling.md).
-- Paths in the configuration are project-relative with forward slashes. `sourceRoot` is optional and defaults to unavailable. Set it to `"."` or a project subdirectory when using file-backed evidence. Evidence paths are relative to that root.
+The reported commit must be `1edcea5d4b6241e6e0a9db5e2304ac2a8ddfbedd`. Observable Framework is locked to 1.13.4. Git and the dependency registries may be accessed during engine setup and build. The generated preview uses local assets.
 
 ## Validate, build, and open
 
-From the parent of `opv-engine` and `operator-model`, run these commands. You can also pass quoted absolute paths from any working directory.
+Save Execution DSL v3 files in the user's model directory. In this example, `operator-model/relu32-a3.json` contains `"hardware": "ascend-a3"`. The engine reads `hardware/ascend-a3.json` from its own checkout. Run these commands from the parent of both directories or use quoted absolute paths.
 
 ```sh
-node opv-engine/scripts/operator-project.mjs check operator-model/project.json
-node opv-engine/scripts/operator-project.mjs build operator-model/project.json
-node opv-engine/scripts/operator-project.mjs preview operator-model/operator-view
+node opv-engine/scripts/operator-project.mjs check operator-model/relu32-a3.json
+node opv-engine/scripts/operator-project.mjs preview operator-model/relu32-a3.json
 ```
 
-Run the preview in a persistent terminal and open its printed `http://127.0.0.1:<port>/` URL. The default port is chosen automatically. To specify a port, add `--port 43125` to `preview`. This server binds to loopback. Windows PowerShell can open the URL with `Start-Process 'http://127.0.0.1:43125/'`. On macOS and desktop Linux, use the available browser tool or system URL opener. The loopback URL works while the preview process is running.
+Pass additional execution files in stage order to validate and preview one workflow. All stages use the same built-in chip and declare their off-chip boundaries in the execution JSON. [Modeling stage boundaries](modeling.md)
 
-`build` writes `operator-view` under the directory containing the project JSON. For another build use `--out operator-view-2` to create a new directory and preserve the prior output. The static output contains the configured execution and hardware data, UI assets, and third-party notices. Source-file contents stay in the project. Labels, evidence paths, and model data are visible in the static output.
+```sh
+node opv-engine/scripts/operator-project.mjs preview operator-model/relu-stage.json operator-model/scale-stage.json
+```
+
+Run the preview in a persistent terminal. It validates, builds, and serves the result. Open its printed `http://127.0.0.1:<port>/` URL through the available browser tool or system URL opener. To specify a port, add `--port 43125`. Windows PowerShell can open that URL with `Start-Process 'http://127.0.0.1:43125/'`. The loopback URL works while the preview process is running.
+
+Use `build` with the same execution file arguments for static output alone. Both commands default to `operator-view` beside the first execution JSON. For a new build or preview when the directory already exists, use `--out operator-view-2`. The static output includes the execution JSON, the selected built-in hardware document, UI assets, and third-party notices. It shows evidence labels and relative file references. Source-file contents stay in the user's workspace.
