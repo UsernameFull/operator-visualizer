@@ -18,14 +18,14 @@ export async function buildOperatorProject(project, output) {
     for (const file of [...pages, ...styles]) await fs.cp(path.join(source, file), path.join(root, file), {recursive: true});
 
     const attachments = {};
-    async function register(kind, id, spec) {
+    async function register(kind, id, bytes) {
       const name = kind + '/' + id + '.json';
       await fs.mkdir(path.join(generated, kind), {recursive: true});
-      await fs.writeFile(path.join(generated, name), JSON.stringify(spec) + '\n');
+      await fs.writeFile(path.join(generated, name), bytes);
       attachments[kind + '/' + id] = './' + name;
     }
-    for (const [id, {raw}] of project.hardware) await register('hardware', id, raw);
-    for (const [id, {spec}] of project.plans) await register('executions', id, spec);
+    for (const [id, {bytes}] of project.hardware) await register('hardware', id, bytes);
+    for (const [id, {spec}] of project.plans) await register('executions', id, JSON.stringify(spec) + '\n');
     await fs.writeFile(path.join(generated, 'execution-catalog.js'),
       catalogModule(project.operatorGroups, attachments));
     await fs.writeFile(path.join(generated, 'workspace-settings.js'), workspaceModule({title: project.title}));

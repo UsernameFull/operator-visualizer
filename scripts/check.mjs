@@ -22,23 +22,36 @@ const matches = (value, expected, name) => {
 
 const hardwareCache = new Map();
 
-/** Load and compile one hardware document by id; ids are file names. */
-export async function loadHardware(id) {
+/** Load the repository document and compiled hardware by id. */
+export async function loadHardwareDocument(id) {
   const key = String(id);
   if (!/^[a-z0-9][a-z0-9-]*$/.test(key)) throw new Error(`hardware: expected a document id, received ${JSON.stringify(id)}`);
   if (!hardwareCache.has(key)) {
     const filename = path.join(hardwareDirectory, `${key}.json`);
-    let raw;
-    try { raw = JSON.parse(await fs.readFile(filename, 'utf8')); }
+    let bytes, raw;
+    try {
+      bytes = await fs.readFile(filename);
+      raw = JSON.parse(bytes.toString('utf8'));
+    }
     catch (error) { throw new Error(`hardware: cannot read ${key}.json (${error.code ?? error.message})`); }
-    hardwareCache.set(key, compileHardware(raw));
+    if (raw.id !== key) throw new Error(`hardware: expected ${key} in ${key}.json`);
+    hardwareCache.set(key, {bytes, compiled: compileHardware(raw)});
   }
   return hardwareCache.get(key);
 }
 
+export async function loadHardware(id) {
+  return (await loadHardwareDocument(id)).compiled;
+}
+
+export async function listHardwareIds() {
+  const files = await fs.readdir(hardwareDirectory, {withFileTypes: true});
+  return files.filter(entry => entry.isFile() && entry.name.endsWith('.json'))
+    .map(entry => path.basename(entry.name, '.json')).sort();
+}
+
 export async function listHardware() {
-  const names = (await fs.readdir(hardwareDirectory)).filter(name => name.endsWith('.json')).sort();
-  return Promise.all(names.map(name => loadHardware(path.basename(name, '.json'))));
+  return Promise.all((await listHardwareIds()).map(loadHardware));
 }
 
 /** Imported profiles retain their measured interval granularity; no tensor inference. */

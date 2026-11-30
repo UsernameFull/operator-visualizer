@@ -2,5 +2,5 @@ Operator: ReLU then double (two kernels)
 Input: 32 contiguous FP32 values. Output: 32 contiguous FP32 values.
 Kernel ReLU32: temporary[i] = max(input[i], 0), i = 0..31.
 Kernel Scale32: output[i] = 2 * temporary[i], i = 0..31.
-The inter-kernel temporary is a distinct DRAM buffer. Each kernel loads, computes, and stores in that order.
-Target: teaching accelerator. One off-chip DRAM, one 4 KiB SRAM with 256 B cells, one bidirectional DMA lane, one arithmetic lane that reads and writes SRAM. Assume independent logical SRAM input and output slots, sequential phases, and illustrative demo timing. Name this new hardware lab-relu-chip. All routes and capacities describe this fictional device.
+The inter-kernel temporary is a distinct GM buffer. Each kernel loads, computes, and stores in that order.
+Target: Ascend 950. Model one vector core, one tile and sequential phases with logical slots and demo timing.

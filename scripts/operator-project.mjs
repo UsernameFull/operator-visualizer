@@ -7,9 +7,9 @@ import {isInside, loadOperatorProject} from './operator-project-model.mjs';
 
 const usage = [
   'Usage:',
-  '  node scripts/operator-project.mjs check <project.json>',
-  '  node scripts/operator-project.mjs build <project.json> [--out <new-directory>]',
-  '  node scripts/operator-project.mjs preview <build-directory> [--port <port>]'
+  '  node scripts/operator-project.mjs check <execution.json> [next-stage.json ...] [--source-root <directory>]',
+  '  node scripts/operator-project.mjs build <execution.json> [next-stage.json ...] [--source-root <directory>] [--out <new-directory>]',
+  '  node scripts/operator-project.mjs preview <execution.json> [next-stage.json ...] [--source-root <directory>] [--out <new-directory>] [--port <port>]'
 ].join('\n');
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -20,12 +20,9 @@ const types = {
   '.txt': 'text/plain; charset=utf-8'
 };
 
-async function preview(directory, requestedPort) {
+async function preview(directory, port) {
   const root = await fs.realpath(directory);
   await fs.access(path.join(root, 'index.html'));
-  if (!/^\d+$/.test(requestedPort) || Number(requestedPort) > 65535) {
-    throw new Error('--port: expected an integer between 0 and 65535.');
-  }
   const server = createServer(async (request, response) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response.writeHead(405, {Allow: 'GET, HEAD'}).end();
@@ -50,7 +47,7 @@ async function preview(directory, requestedPort) {
     console.error(error.message);
     process.exitCode = 1;
   });
-  server.listen(Number(requestedPort), '127.0.0.1', () => {
+  server.listen(port, '127.0.0.1', () => {
     console.log('http://127.0.0.1:' + server.address().port + '/');
   });
 }
@@ -61,14 +58,17 @@ async function main() {
     console.log(usage);
     return;
   }
-  const options = command === 'build' ? {out: {type: 'string'}} : command === 'preview' ? {port: {type: 'string'}} : {};
+  if (!['check', 'build', 'preview'].includes(command)) throw new Error(usage);
+  const options = {'source-root': {type: 'string'}};
+  if (command !== 'check') options.out = {type: 'string'};
+  if (command === 'preview') options.port = {type: 'string'};
   const {positionals, values} = parseArgs({args, options, allowPositionals: true});
-  if (!['check', 'build', 'preview'].includes(command) || positionals.length !== 1) throw new Error(usage);
-  if (command === 'preview') {
-    await preview(positionals[0], values.port ?? '0');
-    return;
+  if (!positionals.length) throw new Error(usage);
+  const port = values.port ?? '0';
+  if (!/^\d+$/.test(port) || Number(port) > 65535) {
+    throw new Error('--port: expected an integer between 0 and 65535.');
   }
-  const project = await loadOperatorProject(positionals[0]);
+  const project = await loadOperatorProject(positionals, {sourceRoot: values['source-root']});
   if (command === 'check') return;
 
   const requested = path.resolve(project.root, values.out ?? 'operator-view');
@@ -83,6 +83,7 @@ async function main() {
   const {buildOperatorProject} = await import('../observable/operator-project-build.mjs');
   await buildOperatorProject(project, output);
   console.log('Built ' + path.join(output, 'index.html'));
+  if (command === 'preview') await preview(output, Number(port));
 }
 
 try { await main(); }

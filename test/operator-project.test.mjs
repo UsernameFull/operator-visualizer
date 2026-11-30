@@ -12,7 +12,7 @@ async function workspace(t) {
   async function write(name, value) {
     await fs.writeFile(path.join(root, name), JSON.stringify(value));
   }
-  return {root, write, load: () => loadOperatorProject(path.join(root, 'project.json'), () => {})};
+  return {root, write, load: (...files) => loadOperatorProject(files.map(file => path.join(root, file)), {log() {}})};
 }
 
 function plan(id = 'input', input = 'x', output = 'y') {
@@ -41,32 +41,29 @@ test('project models coexist with built-in hardware and check local source witho
   spec.metadata.sourceSnapshots = [{path: 'copy.c', sha256}];
   spec.events[0].evidence = [{kind: 'source', label: 'Read source', path: 'copy.c', line: 1}];
   await write('copy.json', spec);
-  await write('project.json', {version: 1, title: 'External copy', sourceRoot: '.',
-    plans: [{id: spec.id, path: 'copy.json'}]});
-  const project = await load();
+  const project = await load('copy.json');
   assert.equal(project.operatorGroups[0].variants[0].id, spec.id);
   assert.deepEqual([...project.hardware.keys()], ['ascend-a3']);
   await fs.writeFile(path.join(root, 'copy.c'), 'different();\n');
-  await assert.rejects(load(), /copy.json\/load evidence: Source SHA-256 mismatch/);
+  await assert.rejects(load('copy.json'), /copy.json: load evidence: Source SHA-256 mismatch/);
 });
 
-test('project rejects escaping paths, duplicate ids and unknown units', async t => {
+test('direct execution input rejects escaping sources, duplicate ids, and unknown hardware or units', async t => {
   const {load, write} = await workspace(t);
-  const entry = {id: 'input', path: 'input.json'};
-  const config = {version: 1, title: 'Bounds', plans: [{...entry, path: '../input.json'}]};
-  await write('project.json', config);
-  await assert.rejects(load(), /plans\[0\]\.path: Expected a relative path/);
-
   const spec = plan();
   await write('input.json', spec);
-  config.plans = [entry, entry];
-  await write('project.json', config);
-  await assert.rejects(load(), /plans\[1\]\.id: Duplicate id/);
-  config.plans.pop();
+  await assert.rejects(load('input.json', 'input.json'), /id: Duplicate execution id/);
+  spec.hardware = 'unknown-chip';
+  await write('input.json', spec);
+  await assert.rejects(load('input.json'), /Unknown hardware id "unknown-chip".*ascend-950, ascend-a3, cuda-sm90/);
+  spec.hardware = 'ascend-a3';
+  spec.events[0].evidence = [{kind: 'source', label: 'Read source', path: '../outside.c', line: 1}];
+  await write('input.json', spec);
+  await assert.rejects(load('input.json'), /Expected an evidence path relative/);
+  delete spec.events[0].evidence;
   spec.events[0].resource = 'not-a-unit';
   await write('input.json', spec);
-  await write('project.json', config);
-  await assert.rejects(load(), /events\[0\]\.resource: Unknown hardware unit/);
+  await assert.rejects(load('input.json'), /events\[0\]\.resource: Unknown hardware unit/);
 });
 
 test('project registers workflow handoffs using inferred and explicit bytes', async t => {
@@ -76,12 +73,10 @@ test('project registers workflow handoffs using inferred and explicit bytes', as
   second.tensors[0].bytes = 128;
   await write('pre.json', first);
   await write('post.json', second);
-  await write('project.json', {version: 1, title: 'External workflow',
-    plans: [{id: 'pre', path: 'pre.json'}, {id: 'post', path: 'post.json'}],
-    workflows: [{id: 'pipeline', label: 'Two stages', stages: ['pre', 'post']}]});
-  const {operatorGroups: [group]} = await load();
+  const {operatorGroups: [group]} = await load('pre.json', 'post.json');
   assert.deepEqual(group.variants[0].incoming, {pre: [], post: ['temporary']});
   second.metadata.boundary.inputs[0].key = 'unknown';
   await write('post.json', second);
-  await assert.rejects(load(), /workflows\[0\]: post: no producer for unknown/);
+  await assert.rejects(load('pre.json', 'post.json'), /post: no producer for unknown/);
+  await assert.rejects(load('post.json', 'pre.json'), /pre: no producer for x/);
 });
