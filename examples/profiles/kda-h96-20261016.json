@@ -12,6 +12,7 @@
     "captureDate": "2026-10-16",
     "captureTimezone": "Asia/Shanghai",
     "measuredCommit": "384c092c6bc2f1ee7c9b2be8073250326fa97738",
+    "sourceHashBasis": "Source hashes record file bytes in the capture worktree. The public bench_fwd.py at the recorded commit does not reproduce its capture SHA-256.",
     "provenancePath": "docs/profile-history.md",
     "sourceHashManifestPath": "sources/profile-provenance/kda-h96-20261016.json",
     "attribution": "Historical A3 capture; not a measurement of current workspace or Ascend 950.",

@@ -2,7 +2,8 @@
 export function workspaceHeader(active = 'operators', {sourceLicense} = {}) {
   const items = [
     ['operators', './', '算子演示'],
-    ['profile', './profile.html', 'Profile']
+    ['profile', './profile.html', 'Profile'],
+    ['notices', './third-party-notices.html', '第三方许可']
   ];
   const header = document.createElement('header');
   header.className = 'workspace-header';

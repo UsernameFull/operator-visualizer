@@ -9,7 +9,8 @@
     "predev": "npm run prepare:assets",
     "dev": "observable preview --host 127.0.0.1 --no-open",
     "prebuild": "npm run prepare:assets",
-    "build": "observable build"
+    "build": "observable build",
+    "postbuild": "node -e \"require('node:fs').writeFileSync('dist/.nojekyll', '')\""
   },
   "dependencies": {
     "@observablehq/framework": "1.13.4"

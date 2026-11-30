@@ -133,6 +133,8 @@ test('the public A3 sample preserves 49 relative measurements and capture attrib
   assert.deepEqual(published.events.filter(event => event.step !== '1').map(event => [event.step, event.sourceRow]), [['', 50]]);
   assert.equal(published.source.measuredCommit, '384c092c6bc2f1ee7c9b2be8073250326fa97738');
   assert.equal(published.source.measuredCommit, provenance.measuredCommit);
+  assert.equal(published.source.sourceHashBasis, provenance.sourceHashBasis);
+  assert.match(published.source.sourceHashBasis, /capture worktree.*bench_fwd\.py/);
   assert.equal(published.source.sha256, provenance.csvSha256);
   assert.deepEqual(Object.fromEntries(published.source.sourceHashes.map(item => [item.path, item.measuredSha256])),
     provenance.sourceHashes);

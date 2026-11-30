@@ -890,7 +890,7 @@
     "gm": {
       "bytesPerCycle": 32,
       "basis": "assumption",
-      "source": "GM/L2 ↔ 片上通路：官方架构文档只给出片上通路带宽，未公开每核 GM 带宽；按 910B3 HBM≈800 GB/s ÷ 20 核 ÷ 1.8 GHz ≈ 22 B/cycle 取整为 32 B/cycle。HBM 数据参考 https://raw.gitcode.com/cann/oam-tools/raw/master/skills/cann-npu-perfanalysis/references/hardware-specs.md"
+      "source": "GM/L2 ↔ 片上通路：官方架构文档只给出片上通路带宽，未公开每核 GM 带宽；按 910B3 HBM≈800 GB/s ÷ 20 核 ÷ 1.8 GHz ≈ 22 B/cycle 取整为 32 B/cycle。HBM 数据参考 https://gitcode.com/cann/oam-tools/blob/69ac03c08b3f9f1fc78071538c2e137c4c807434/skills/cann-npu-perfanalysis/references/hardware-specs.md#L13"
     },
     "l1-l0a": {
       "bytesPerCycle": 256,

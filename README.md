@@ -18,6 +18,8 @@
 
 FlashKDA 的 26 个官方文件固定到 `refs/heads/dev_npu@212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2`。生成器和构建检查快照版本、逐文件 SHA-256、源码行锚点和阶段交接。MIT 许可适用于 FlashKDA 快照及页面显示的源码片段。快照内上游文档的相对链接以固定提交的完整上游目录为准。[上游提交](https://github.com/Ascend/FlashKDA/commit/212f0c6ed80ecd1efc26c6d75bfa473a34e9c9c2) · [快照清单](sources/FlashKDA/SNAPSHOT.json) · [FlashKDA MIT 许可](sources/FlashKDA/LICENSE)
 
+独立可视化应用目前没有单列再许可授权。静态构建附有浏览器端第三方组件的完整版权及许可文本，页面导航可打开这些通知。[第三方许可](observable/src/third-party-notices.md)
+
 CANN 架构和 API 查阅固定版本的官方文档及图片。历史 A3 Profile 的 49 条记录保留采集提交、相对计时和选取范围，可随项目构建。[CANN 官方参考](docs/references/README.md) · [历史采集出处](docs/profile-history.md)
 
 ## 启动与检查

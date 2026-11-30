@@ -6,7 +6,7 @@ function pick(record, keys) {
 export function publicProfile(profile) {
   const source = pick(profile.source, [
     'format', 'timestampUnit', 'id', 'title', 'fileName', 'captureDate', 'captureTimezone',
-    'measuredCommit', 'provenancePath', 'sourceHashManifestPath', 'attribution', 'rowWindowNote',
+    'measuredCommit', 'sourceHashBasis', 'provenancePath', 'sourceHashManifestPath', 'attribution', 'rowWindowNote',
     'executionModelAssociation', 'tensorEvidence', 'sha256', 'bytes'
   ]);
   if (profile.source.device) source.device = pick(profile.source.device, ['soc', 'cubeCores', 'vectorCores']);

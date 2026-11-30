@@ -1,5 +1,7 @@
 {
   "measuredCommit": "384c092c6bc2f1ee7c9b2be8073250326fa97738",
+  "sourceHashBasis": "Source hashes record file bytes in the capture worktree. The public bench_fwd.py at the recorded commit does not reproduce its capture SHA-256.",
+  "publicCommitBenchmarkSha256": "83f7991bab1907b30059221f144cd0d0804405b05d8485fcae242211d9fe9308",
   "csvSha256": "69c602c42213824e29ca432d4f39dfb5dd7ca9b0e2a6630886f39830e5950453",
   "sourceHashes": {
     "flash_kda_npu/README.md": "507ca113fb6a8a8c9ec5eebc6d30f4885c16fec6795d84c17c15a3e23bc154ca",

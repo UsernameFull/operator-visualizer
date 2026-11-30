@@ -37,6 +37,7 @@ if (historical) {
     id: 'kda-h96-20261016', title: '历史 A3 · H96 fixed · 2026-10-16 · 第 1 次 profiler 调用',
     fileName: 'kernel_details.csv', captureDate: '2026-10-16', captureTimezone: 'Asia/Shanghai',
     measuredCommit: history.measuredCommit,
+    sourceHashBasis: history.sourceHashBasis,
     device: {soc: 'Ascend910_9382', cubeCores: 24, vectorCores: 48},
     config: {case: 'h96-fixed', batch: 1, tokens: 8192, heads: 96, keyDim: 128, valueDim: 128,
       chunk: 64, inputDtype: 'BF16', initialStateDtype: 'FP32', finalStateDtype: 'FP32',
