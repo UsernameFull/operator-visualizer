@@ -4,13 +4,13 @@ Use Git, Node.js 24 LTS, npm, and a browser. Get the pinned engine in a separate
 
 ```sh
 git init opv-engine
-git -C opv-engine fetch --depth=1 https://github.com/UsernameFull/operator-visualizer.git 3a24d568604e9c8e248a25c208fc87b8e62cce86
+git -C opv-engine fetch --depth=1 https://github.com/UsernameFull/operator-visualizer.git 21c43b4571f945363651720443d1f627eb6af848
 git -C opv-engine checkout --detach FETCH_HEAD
 git -C opv-engine rev-parse HEAD
 npm --prefix opv-engine/observable ci
 ```
 
-The reported commit must be `3a24d568604e9c8e248a25c208fc87b8e62cce86`. Observable Framework is locked to 1.13.4. Git and the dependency registries may be accessed during engine setup and build. The generated preview uses local assets.
+The reported commit must be `21c43b4571f945363651720443d1f627eb6af848`. Observable Framework is locked to 1.13.4. Git and the dependency registries may be accessed during engine setup and build. The generated preview uses local assets.
 
 ## Validate, build, and open
 
