@@ -10,15 +10,15 @@
     },
     {
       "id": "smem", "kind": "memory", "label": "SMEM", "tone": "cube", "cellBytes": 1024, "capacityBytes": 233472,
-      "description": "CUDA 13.3 的 CC 10.x 口径：228 KiB/SM、227 KiB/CTA，与 L1 共享 256 KiB 池。https://docs.nvidia.com/cuda/archive/13.3.0/cuda-programming-guide/05-appendices/compute-capabilities.html#compute-capabilities-table-memory-information-per-compute-capability"
+      "description": "CUDA Programming Guide 13.5 的 CC 10.3 规格。每 SM 最多 233472 B（228 KiB），每 CTA 最多 232448 B（227 KiB），32 banks。每 CTA 超过 48 KiB 须使用动态共享内存，并显式 opt-in。\nhttps://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html#compute-capabilities-table-memory-information-per-compute-capability"
     },
     {
       "id": "rf", "kind": "memory", "label": "Registers", "tone": "scalar", "cellBytes": 1024, "capacityBytes": 262144,
-      "description": "CUDA 13.3 的 CC 10.x 口径：64K 个 32-bit 寄存器/SM、每线程最多 255 个。图中按逻辑字节表示。https://docs.nvidia.com/cuda/archive/13.3.0/cuda-programming-guide/05-appendices/compute-capabilities.html#compute-capabilities-table-memory-information-per-compute-capability"
+      "description": "CUDA Programming Guide 13.5 的 CC 10.3 规格。每 SM 有 65536 个 32-bit 寄存器，每线程最多 255 个。每 SM 的驻留上限分别为 32 CTA、64 warp、2048 线程。实际驻留取决于块大小、寄存器和共享内存用量。\nhttps://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html#compute-capabilities-table-memory-information-per-compute-capability\nhttps://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html#compute-capabilities-table-device-and-streaming-multiprocessor-sm-information-per-compute-capability"
     },
     {
       "id": "tmem", "kind": "memory", "label": "TMEM 模型", "tone": "parameter", "cellBytes": 1024, "capacityBytes": 262144,
-      "description": "教学预算（assumption）：单 CTA 512 列 × 128 lanes × 32 bit。PTX ISA 9.3 的分配指令适用于 sm_10x 家族。CUTLASS SM103 的 Allocator1Sm 路径实际请求 512 列。该预算用于字节回放，未测 B300 物理总量或并发 CTA 配额。https://docs.nvidia.com/cuda/archive/13.3.0/parallel-thread-execution/index.html#tcgen05-instructions-tcgen05-alloc-dealloc-relinquish-alloc-permit · https://github.com/NVIDIA/cutlass/blob/2e602843e75100d0e03934efb386b3e1e35d7907/include/cutlass/gemm/kernel/sm103_blockscaled_gemm_tma_warpspecialized.hpp#L870-L879"
+      "description": "参考实现的单 CTA 分配模型。CUTLASS SM103 1SM 路径通过 Allocator1Sm 请求 512 列，支撑本例的 256 KiB 分配（512 列 × 128 lanes × 32 bit）。B300 的物理总容量和多 CTA 配额尚未验证。\nhttps://docs.nvidia.com/cuda/archive/13.3.0/parallel-thread-execution/index.html#tcgen05-instructions-tcgen05-alloc-dealloc-relinquish-alloc-permit\nhttps://github.com/NVIDIA/cutlass/blob/2e602843e75100d0e03934efb386b3e1e35d7907/include/cutlass/gemm/kernel/sm103_blockscaled_gemm_tma_warpspecialized.hpp#L870-L879\nhttps://github.com/NVIDIA/cutlass/blob/2e602843e75100d0e03934efb386b3e1e35d7907/include/cute/arch/tmem_allocator_sm100.hpp#L60-L110"
     },
     {
       "id": "tensor", "kind": "compute", "label": "Tensor Core · tcgen05", "tone": "cube",

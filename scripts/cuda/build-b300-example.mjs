@@ -3,6 +3,8 @@ import {compileExecution} from '../../observable/src/components/execution-model.
 import {loadHardware} from '../check.mjs';
 
 const ptx = 'https://docs.nvidia.com/cuda/archive/13.3.0/parallel-thread-execution/index.html';
+const computeCapabilities = 'https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html';
+const cutlass = 'https://github.com/NVIDIA/cutlass/blob/2e602843e75100d0e03934efb386b3e1e35d7907';
 const tutorial = 'https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu';
 const sources = {
   alloc: 'tcgen05-instructions-tcgen05-alloc-dealloc-relinquish-alloc-permit',
@@ -39,7 +41,8 @@ const spec = {
   notes: [
     'PTX ISA 9.3 已记录 sm_100f 家族指令在 sm_103a 上的适用性。此教学计划使用 .cta_group::1.kind::f16，A/B 为 BF16，D 为 FP32。',
     '按 CUTLASS SM100 教程的单 CTA 顺序建模，使用 B300 的 sm_103a 目标和 BF16 输入。教程提供算法顺序。',
-    'TMEM 教学预算为 512 列（256 KiB），四条 MMA 覆盖同一预留中的 256 列（128 KiB）。单 warp 释放 512 列后有效值归零，固定槽仍显示演示预留。',
+    'TMEM 采用 CUTLASS SM103 1SM 参考路径支持的单 CTA 分配模型，512 列 × 128 lanes × 32 bit = 256 KiB。B300 的物理总容量和多 CTA 配额尚未验证。',
+    '四条 MMA 更新同一分配中的 256 列（128 KiB）。单 warp 交还分配许可后释放 512 列，回放有效值归零，固定槽仍标示本例的逻辑预留。',
     'A/B 的逻辑字节范围按 K16 分片排列。C 和 D 只投影第 0 列的前 32 行。屏障与 TMEM 地址元数据、缓存事务、共享内存 swizzle 和其余输出分片超出回放范围。事件时长为演示值。'
   ],
   metadata: {
@@ -49,8 +52,11 @@ const spec = {
     sources: [
       {label: 'CUDA GPU 表 · B300 CC 10.3', url: 'https://developer.nvidia.com/cuda-gpus'},
       {label: 'DGX B300 指南 · 2026-11-10 · 单颗 GPU', url: 'https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html#feature-summary'},
-      {label: 'CUDA 13.3 · CC 10.x SMEM/RF 通用规格，B300 专属数值未独立验证', url: 'https://docs.nvidia.com/cuda/archive/13.3.0/cuda-programming-guide/05-appendices/compute-capabilities.html#features-and-technical-specifications'},
-      {label: 'PTX ISA 9.3 · TMEM 分配与释放，卡片采用教学预算', url: `${ptx}#${sources.alloc}`}
+      {label: 'CUDA Programming Guide 13.5 · 表 34 · CC 10.3 SMEM 与寄存器', url: `${computeCapabilities}#compute-capabilities-table-memory-information-per-compute-capability`},
+      {label: 'CUDA Programming Guide 13.5 · 表 33 · CC 10.3 驻留上限', url: `${computeCapabilities}#compute-capabilities-table-device-and-streaming-multiprocessor-sm-information-per-compute-capability`},
+      {label: 'PTX ISA 9.3 · TMEM 分配、交还许可与释放', url: `${ptx}#${sources.alloc}`},
+      {label: 'CUTLASS v4.5.1 · SM103 1SM 分配调用', url: `${cutlass}/include/cutlass/gemm/kernel/sm103_blockscaled_gemm_tma_warpspecialized.hpp#L870-L879`},
+      {label: 'CUTLASS v4.5.1 · Allocator1Sm 的 512 列常量与 PTX 映射', url: `${cutlass}/include/cute/arch/tmem_allocator_sm100.hpp#L60-L110`}
     ],
     boundary: {
       inputs: [{key: 'a', version: 'gm-a'}, {key: 'b', version: 'gm-b'}, {key: 'c-slice', version: 'gm-c'}],

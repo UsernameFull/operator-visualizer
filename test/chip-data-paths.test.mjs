@@ -67,7 +67,9 @@ test('B300 replays SM103 BF16 MMA, warp synchronization, epilogue and TMEM lifet
   const chip = await hardware('cuda-sm103-b300');
   assert.equal(chip.unitById.hbm.capacityBytes, 288_000_000_000);
   assert.match(chip.unitById.tmem.label, /模型/);
-  assert.match(chip.unitById.tmem.description, /assumption/);
+  assert.match(chip.unitById.tmem.description, /单 CTA 分配模型/);
+  assert.match(chip.unitById.tmem.description, /Allocator1Sm 请求 512 列/);
+  assert.match(chip.unitById.tmem.description, /物理总容量和多 CTA 配额尚未验证/);
   assert(chip.views.cv.links.some(link => link.resource === 'tmem-copy' && link.from === 'smem' && link.to === 'tmem'));
   assert(Object.values(chip.bandwidths).every(bandwidth => bandwidth.basis === 'assumption'));
 

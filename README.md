@@ -41,7 +41,7 @@ Agent 使用固定提交的共享引擎，由 Git 和 Node.js 24 LTS 准备依�
 | `cuda-sm100-b200` | B200 单 CTA 的 TMA + 四条 `tcgen05.mma`，TMEM 写完整累加 tile，epilogue 回放一个 32×1 分片 |
 | `cuda-sm103-b300` | DGX B300 的单颗 Blackwell Ultra GPU。单 CTA 在 `sm_103a` 上回放 BF16 MMA、TMEM 读回和 FP32 epilogue 的 32×1 分片 |
 
-B300 视图采用单颗 GPU 的 288 GB 额定显存。SMEM 和 RF 采用 CUDA 13.3 的 CC 10.x 通用规格，B300 专属数值未独立验证。TMEM 显示教学预算。DGX B300 整机、GB300 NVL72 机架与设备互联超出视图范围。[DGX B300 指南](https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html#feature-summary) · [CUDA 13.3 规格表](https://docs.nvidia.com/cuda/archive/13.3.0/cuda-programming-guide/05-appendices/compute-capabilities.html#features-and-technical-specifications)
+B300 视图采用 DGX B300 单颗 GPU 的 288 GB 额定显存。SMEM、RF 和驻留上限采用 CUDA Programming Guide 13.5 的 CC 10.3 规格。TMEM 采用 CUTLASS SM103 1SM 参考路径支持的单 CTA 512 列分配模型，按 512 列 × 128 lanes × 32 bit 显示 256 KiB。B300 的 TMEM 物理总容量和多 CTA 配额尚未验证。 [DGX B300 指南](https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html#feature-summary) · [CUDA 13.5 表 33](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html#compute-capabilities-table-device-and-streaming-multiprocessor-sm-information-per-compute-capability) · [表 34](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html#compute-capabilities-table-memory-information-per-compute-capability) · [硬件清单与 TMEM 分配出处](docs/hardware-inventory.md#nvidia-b300dgx-b300-单颗-gpucuda-sm103)
 
 ## 独立项目与源码快照
 
@@ -96,7 +96,7 @@ operator-visualizer/
     ascend-950.json
     cuda-sm90.json              CUDA SM90（H200）：HBM/L2、SMEM、RF、Tensor Core、TMA、LSU
     cuda-sm100-b200.json        CUDA SM100（B200）：独立 TMEM 与 tcgen05 路径
-    cuda-sm103-b300.json        CUDA SM103（B300）：单卡 288 GB、SM103 TMEM 教学模型
+    cuda-sm103-b300.json        CUDA SM103（B300）：单卡 288 GB、单 CTA TMEM 分配模型
   scripts/
     build-execution-examples.mjs  开发时展开小算子算法、缓冲和依赖，产出纯 JSON
     build-kda-full.mjs            生成 A3 / 950 各三个完整默认阶段并校验 GM 交接
