@@ -14,16 +14,16 @@
 <link rel="modulepreload" href="./_observablehq/runtime.13bc3751.js">
 <link rel="modulepreload" href="./_observablehq/stdlib.099e91c9.js">
 <link rel="modulepreload" href="./_import/components/workspace-header.4867df32.js">
-<link rel="modulepreload" href="./_import/_generated/workspace-settings.72f33807.js">
+<link rel="modulepreload" href="./_import/_generated/workspace-settings.7584712d.js">
 <script type="module">
 
 import {define} from "./_observablehq/client.289f128d.js";
 import {registerFile} from "./_observablehq/stdlib.099e91c9.js";
 
-registerFile("./_generated/flashkda-license.txt", {"name":"./_generated/flashkda-license.txt","mimeType":"text/plain","path":"./_file/_generated/flashkda-license.05f17506.txt","lastModified":1796053562587,"size":1067});
+registerFile("./_generated/flashkda-license.txt", {"name":"./_generated/flashkda-license.txt","mimeType":"text/plain","path":"./_file/_generated/flashkda-license.05f17506.txt","lastModified":1796091825103,"size":1067});
 
 define({id: "cee3b071", inputs: ["display"], outputs: ["workspaceHeader","flashKdaLicense","project","sourceLicense"], body: async (display) => {
-const [{workspaceHeader}, {flashKdaLicense, project}] = await Promise.all([import("./_import/components/workspace-header.4867df32.js"), import("./_import/_generated/workspace-settings.72f33807.js")]);
+const [{workspaceHeader}, {flashKdaLicense, project}] = await Promise.all([import("./_import/components/workspace-header.4867df32.js"), import("./_import/_generated/workspace-settings.7584712d.js")]);
 const sourceLicense = await flashKdaLicense?.();
 display(workspaceHeader("notices", {sourceLicense, project}));
 if (sourceLicense) display("FlashKDA 固定源码快照的 MIT 全文可通过上方链接读取。");
@@ -69,6 +69,7 @@ return {workspaceHeader,flashKdaLicense,project,sourceLicense};
 </table>
 <h2 id="nvidia-cutlass" tabindex="-1"><a class="observablehq-header-anchor" href="#nvidia-cutlass">NVIDIA CUTLASS 教程</a></h2>
 <p>B200 执行 JSON 参考固定提交中的 CuTe 教程 <code>02_mma_tma_sm100.cu</code>。该教程采用 BSD-3-Clause。执行 JSON 提供事件及逐步出处。<a href="https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L1-L30" target="_blank" rel="noopener noreferrer">固定教程及文件内版权声明</a> · <a href="https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/LICENSE.txt" target="_blank" rel="noopener noreferrer">上游许可证全文</a></p>
+<p>B300 执行 JSON 引用同一教程的单 CTA 算法顺序，指令依据为 <code>sm_103a</code> 对应的 PTX 文档。硬件清单另引用 CUTLASS v4.5.1 的 SM103 分配调用佐证 TMEM 教学预算。<a href="https://docs.nvidia.com/cuda/archive/13.3.0/parallel-thread-execution/index.html#tensorcore-5th-generation-instructions" target="_blank" rel="noopener noreferrer">PTX 9.3</a> · <a href="https://github.com/NVIDIA/cutlass/blob/2e602843e75100d0e03934efb386b3e1e35d7907/LICENSE.txt" target="_blank" rel="noopener noreferrer">CUTLASS v4.5.1 许可证</a></p>
 <h2 id="observablehq-framework-1-13-4" tabindex="-1"><a class="observablehq-header-anchor" href="#observablehq-framework-1-13-4">@observablehq/framework 1.13.4</a></h2>
 <p><code>package/LICENSE</code> 的 SHA-256 为 <code>33a25191a182e33b31d86ad87a1b338934cefd1268d783d95785b2190d4fce7f</code>。<a href="https://registry.npmjs.org/@observablehq/framework/-/framework-1.13.4.tgz" target="_blank" rel="noopener noreferrer">npm 发行包</a> · <a href="https://raw.githubusercontent.com/observablehq/framework/c1c2b2653a0287cbb2fcb4938ee1f74436465bc1/LICENSE" target="_blank" rel="noopener noreferrer">发行提交的许可</a></p>
 <pre data-language="text"><code class="language-text">Copyright 2023-2024 Observable, Inc.
