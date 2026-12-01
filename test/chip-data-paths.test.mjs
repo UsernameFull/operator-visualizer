@@ -62,3 +62,39 @@ test('B200 replays the full A/B load and four MMA slices before a warp epilogue 
   assert.equal(tmemAt(plan.durationMs).validBytes,0);
   assert.deepEqual([plan.metrics.gmReadBytes,plan.metrics.gmWriteBytes], [48*1024+128,128]);
 });
+
+test('B300 replays SM103 BF16 MMA, warp synchronization, epilogue and TMEM lifetime', async () => {
+  const chip = await hardware('cuda-sm103-b300');
+  assert.equal(chip.unitById.hbm.capacityBytes, 288_000_000_000);
+  assert.match(chip.unitById.tmem.label, /模型/);
+  assert.match(chip.unitById.tmem.description, /assumption/);
+  assert(chip.views.cv.links.some(link => link.resource === 'tmem-copy' && link.from === 'smem' && link.to === 'tmem'));
+  assert(Object.values(chip.bandwidths).every(bandwidth => bandwidth.basis === 'assumption'));
+
+  const plan = await load('b300-tcgen05-mma');
+  const events = new Map(plan.events.map(event => [event.id, event]));
+  const tma = plan.events.filter(event => event.resource === 'tma');
+  assert.equal(tma.length, 48);
+  assert(tma.every(event => event.writes[0].bytes === 1024));
+  assert.deepEqual(events.get('tma-wait').after, tma.map(event => event.id));
+  for (const step of [0, 1, 2, 3]) {
+    const mma = events.get(`mma-${step}`);
+    assert.deepEqual(mma.reads.map(ref => ref.bytes), step ? [4096, 8192, 131072] : [4096, 8192]);
+    assert.deepEqual(mma.writes.map(ref => [ref.version, ref.memory, ref.bytes]), [[`acc-${step}`, 'tmem', 131072]]);
+    assert.deepEqual(mma.after, [step ? `mma-${step - 1}` : 'tma-wait']);
+    if (step) assert.equal(mma.reads[2].version, `acc-${step - 1}`);
+  }
+  for (const [id, after] of [
+    ['mma-commit', ['mma-3']], ['mma-wait', ['mma-commit']], ['tmem-load', ['mma-wait']],
+    ['tmem-load-wait', ['tmem-load']], ['epilogue', ['tmem-load-wait', 'lsu-c']],
+    ['lsu-d', ['epilogue']], ['tmem-relinquish', ['lsu-d']], ['tmem-free', ['tmem-relinquish']]
+  ]) assert.deepEqual(events.get(id).after, after, id);
+  assert.match(events.get('mma-wait').label, /tcgen05\.fence::after_thread_sync/);
+  assert.deepEqual(events.get('tmem-load').reads.map(ref => [ref.version, ref.bytes]), [['acc-3', 128]]);
+  const tmemAt = time => sampleExecution(plan, time).memories.find(memory => memory.id === 'tmem');
+  const live = tmemAt(events.get('mma-wait').endMs);
+  assert.equal(live.allocatedBytes, 262144);
+  assert.equal(live.validBytes, 131072);
+  assert.equal(tmemAt(plan.durationMs).validBytes, 0);
+  assert.deepEqual([plan.metrics.gmReadBytes, plan.metrics.gmWriteBytes], [48 * 1024 + 128, 128]);
+});

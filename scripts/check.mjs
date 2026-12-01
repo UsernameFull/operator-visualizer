@@ -169,7 +169,7 @@ export function executionPickerGroups(specs, workflows) {
     {id:'exp', label:'Exp', variants:[{...entry('exp-double'), label:'双缓冲 · Exp'}]},
     {id:'reduce', label:'Reduce Sum', variants:[{...entry('reduce-sum'), label:'按 Tile 求和'}]},
     {id:'data-paths', label:'硬件数据通路', variants:[
-      'ascend-950-vf-reuse', 'h200-lsu-vector-add', 'b200-tcgen05-mma'
+      'ascend-950-vf-reuse', 'h200-lsu-vector-add', 'b200-tcgen05-mma', 'b300-tcgen05-mma'
     ].map(id => {
       const spec = entry(id);
       return {...spec, label:spec.title};

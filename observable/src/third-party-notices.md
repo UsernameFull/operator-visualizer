@@ -26,6 +26,8 @@ if (sourceLicense) display("FlashKDA 固定源码快照的 MIT 全文可通过�
 
 B200 执行 JSON 参考固定提交中的 CuTe 教程 `02_mma_tma_sm100.cu`。该教程采用 BSD-3-Clause。执行 JSON 提供事件及逐步出处。[固定教程及文件内版权声明](https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/examples/cute/tutorial/blackwell/02_mma_tma_sm100.cu#L1-L30) · [上游许可证全文](https://github.com/NVIDIA/cutlass/blob/5c179edeb3e2abd0dd1da18bd1aa88ee98e4f8ee/LICENSE.txt)
 
+B300 执行 JSON 引用同一教程的单 CTA 算法顺序，指令依据为 `sm_103a` 对应的 PTX 文档。硬件清单另引用 CUTLASS v4.5.1 的 SM103 分配调用佐证 TMEM 教学预算。[PTX 9.3](https://docs.nvidia.com/cuda/archive/13.3.0/parallel-thread-execution/index.html#tensorcore-5th-generation-instructions) · [CUTLASS v4.5.1 许可证](https://github.com/NVIDIA/cutlass/blob/2e602843e75100d0e03934efb386b3e1e35d7907/LICENSE.txt)
+
 ## @observablehq/framework 1.13.4
 
 `package/LICENSE` 的 SHA-256 为 `33a25191a182e33b31d86ad87a1b338934cefd1268d783d95785b2190d4fce7f`。[npm 发行包](https://registry.npmjs.org/@observablehq/framework/-/framework-1.13.4.tgz) · [发行提交的许可](https://raw.githubusercontent.com/observablehq/framework/c1c2b2653a0287cbb2fcb4938ee1f74436465bc1/LICENSE)

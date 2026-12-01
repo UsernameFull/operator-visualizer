@@ -1,6 +1,6 @@
 ﻿# 算子执行过程可视化
 
-**Operator Visualizer 是一个可安装的 Agent Skill。** 把你自己的算子源码、伪代码或阶段表交给 Agent，并从 Ascend A3、Ascend 950、NVIDIA H200（SM90）和 NVIDIA B200（SM100）中选一款芯片。Agent 编写 Execution DSL v3 JSON，在文件中引用仓库内置的硬件 ID，完成校验并打开可交互的本机回放网页。
+**Operator Visualizer 是一个可安装的 Agent Skill。** 把你自己的算子源码、伪代码或阶段表交给 Agent，并从 Ascend A3、Ascend 950、NVIDIA H200（SM90）、NVIDIA B200（SM100）和 NVIDIA B300（SM103）中选一款芯片。Agent 编写 Execution DSL v3 JSON，在文件中引用仓库内置的硬件 ID，完成校验并打开可交互的本机回放网页。
 
 [安装 Skill](https://github.com/UsernameFull/operator-visualizer/tree/main/skills/operator-visualizer) · [在线演示](https://usernamefull.github.io/operator-visualizer/) · [第三方许可](observable/src/third-party-notices.md)
 
@@ -32,13 +32,16 @@ Agent 使用固定提交的共享引擎，由 Git 和 Node.js 24 LTS 准备依�
 
 硬件组成、容量、通路及布局由 `hardware/*.json` 提供。执行 JSON 描述数据位置、字节范围和程序事件。Profile 页提供独立的历史实测时间线和本地导入。
 
-在“硬件数据通路”下可选择三份演示。上游依据、字节口径和视图范围见[硬件单元清单](docs/hardware-inventory.md)。
+在“硬件数据通路”下可选择四份演示。上游依据、字节口径和视图范围见[硬件单元清单](docs/hardware-inventory.md)。
 
 | 硬件 ID | 演示 |
 | --- | --- |
 | `ascend-950` | 两路 AIV 各在 SIMD RF 中复用 decay，然后写回 UB |
 | `cuda-sm90` | H200 一 warp FP32 加常量，经普通 LSU 读写全局地址 |
 | `cuda-sm100-b200` | B200 单 CTA 的 TMA + 四条 `tcgen05.mma`，TMEM 写完整累加 tile，epilogue 回放一个 32×1 分片 |
+| `cuda-sm103-b300` | DGX B300 的单颗 Blackwell Ultra GPU。单 CTA 在 `sm_103a` 上回放 BF16 MMA、TMEM 读回和 FP32 epilogue 的 32×1 分片 |
+
+B300 视图采用单颗 GPU 的 288 GB 额定显存。SMEM 和 RF 采用 CUDA 13.3 的 CC 10.x 通用规格，B300 专属数值未独立验证。TMEM 显示教学预算。DGX B300 整机、GB300 NVL72 机架与设备互联超出视图范围。[DGX B300 指南](https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html#feature-summary) · [CUDA 13.3 规格表](https://docs.nvidia.com/cuda/archive/13.3.0/cuda-programming-guide/05-appendices/compute-capabilities.html#features-and-technical-specifications)
 
 ## 独立项目与源码快照
 
@@ -72,7 +75,7 @@ npm run build
 
 | 路径 | 内容 |
 | --- | --- |
-| `./` | 算子演示。KDA、Add、Exp、Reduce Sum 与三份硬件数据通路方案。 |
+| `./` | 算子演示。KDA、Add、Exp、Reduce Sum 与四份硬件数据通路方案。 |
 | `./profile.html` | 历史 A3 实测时间线。可导入本地 CSV / Chrome trace JSON 文件或粘贴文本。 |
 
 播放器支持播放、暂停、倍速、时间拖动和事件跳转。Add 双缓冲的三个检查点为启动 **500 ms**、三路并行 **3300 ms**、最后写回 **9325 ms**，均为演示时间。在 3300 ms，MTE2 加载 tile 2、Vector 计算 tile 1、MTE3 写回 tile 0；这三份数据使用不同的固定槽，复用受生命周期依赖保护。
@@ -86,18 +89,19 @@ npm run build
 ```text
 operator-visualizer/
   examples/
-    executions/                  Execution DSL v3：6 个小算子、8 个 KDA 阶段和 3 个数据通路方案
+    executions/                  Execution DSL v3：6 个小算子、8 个 KDA 阶段和 4 个数据通路方案
     profiles/                    独立的历史 kernel-profile 数据
   hardware/
     ascend-a3.json               Hardware DSL v1：单元、容量、连线与视图布局
     ascend-950.json
     cuda-sm90.json              CUDA SM90（H200）：HBM/L2、SMEM、RF、Tensor Core、TMA、LSU
     cuda-sm100-b200.json        CUDA SM100（B200）：独立 TMEM 与 tcgen05 路径
+    cuda-sm103-b300.json        CUDA SM103（B300）：单卡 288 GB、SM103 TMEM 教学模型
   scripts/
     build-execution-examples.mjs  开发时展开小算子算法、缓冲和依赖，产出纯 JSON
     build-kda-full.mjs            生成 A3 / 950 各三个完整默认阶段并校验 GM 交接
     kda-full/                    Pre-Gram、Solve / WU、K2 阶段生成器与共享构建助手
-    cuda/                        CUDA SM90 KDA 阶段和 B200 数据通路生成器
+    cuda/                        CUDA SM90 KDA 阶段和 Blackwell 数据通路生成器
     import-profile.mjs           导入 kernel CSV / Chrome trace，保留来源与选择
     check.mjs                    统一校验硬件文档、执行计划与 profile
   observable/

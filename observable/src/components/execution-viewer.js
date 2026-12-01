@@ -14,6 +14,7 @@ const compactTextHeight = 52;
 const compactStateBaseline = 45;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = bytes => Math.abs(bytes) < 1024 ? `${bytes} B` : `${Number((bytes / 1024).toFixed(3))} KiB`;
+const fmtDeviceCapacity = bytes => bytes >= 1e9 ? `${Number((bytes / 1e9).toFixed(3))} GB` : fmt(bytes);
 const shape = value => Array.isArray(value) ? `[${value.join(', ')}]` : String(value ?? '');
 const names = {reserved:'已预留',partial:'部分有效',ready:'全部就绪',reading:'正在读取',writing:'正在写入',reusable:'可复用',pending:'等待',active:'执行中',complete:'已完成'};
 const basis = {demo:'演示节奏',estimate:'估算',measured:'实测'};
@@ -120,7 +121,7 @@ function architecture(plan, colorFor, hardwareView={}, hardware) {
       const top=y+(h-compactTextHeight)/2;
       const {state}=compactCardText(g,x,top,label);
       const amount=svgNode('text',{x:x+w-9,y:top+compactStateBaseline,'font-size':15,'text-anchor':'end',fill:'#4b606f'});
-      const capacity=memory.capacityBytes===undefined?'':fmt(memory.capacityBytes);
+      const capacity=memory.capacityBytes===undefined?'':memory.offchip?fmtDeviceCapacity(memory.capacityBytes):fmt(memory.capacityBytes);
       const tip=svgNode('title');
       state.textContent=slots.length?'空闲':'未使用';
       amount.textContent=capacity;
@@ -138,7 +139,7 @@ function architecture(plan, colorFor, hardwareView={}, hardware) {
     const title=svgNode('text',{x:x+14,y:y+28,'font-size':Math.min(19,w/14),'font-weight':700,fill:'#17232d'});
     const titleName=svgNode('tspan');titleName.textContent=`${label} · `;
     const used=svgNode('tspan',{fill:'#7c858d','font-weight':400});
-    const capacity=svgNode('tspan');capacity.textContent=memory.capacityBytes===undefined?' KiB':`/${Number((memory.capacityBytes/1024).toFixed(3))} KiB`;
+    const capacity=svgNode('tspan');capacity.textContent=memory.offchip||memory.capacityBytes===undefined?' KiB':`/${Number((memory.capacityBytes/1024).toFixed(3))} KiB`;
     title.append(titleName,used,capacity);g.append(title);
     const usage=svgNode('text',{x:x+14,y:y+51,'font-size':w<230?11:13,fill:'#617383'}); g.append(usage);
     Object.assign(anchor,{usage,used});
@@ -337,7 +338,11 @@ function projectArchitecture(view,plan,sample,lookup) {
       amount.textContent=capacity||fmt(memory.validBytes);
       tip.textContent=`${description}\n${state.textContent} · 有效 ${fmt(memory.validBytes)} · 预留 ${fmt(memory.allocatedBytes)}`;
     }
-    if(node?.usage){node.used.textContent=Number((memory.validBytes/1024).toFixed(3));node.usage.textContent=`预留 ${fmt(memory.allocatedBytes)}${node.gridMode?node.physicalSlots?' · 源码偏移分区':' · 逻辑槽位排布':memory.capacityBytes===undefined?' · 硬件容量未标定':''}`;}
+    if(node?.usage){
+      node.used.textContent=Number((memory.validBytes/1024).toFixed(3));
+      const allocation=memory.capacityBytes===undefined?' · 硬件容量未标定':memory.offchip?` · 容量 ${fmtDeviceCapacity(memory.capacityBytes)}`:'';
+      node.usage.textContent=`预留 ${fmt(memory.allocatedBytes)}${node.gridMode?node.physicalSlots?' · 源码偏移分区':' · 逻辑槽位排布':allocation}`;
+    }
   }
   for(const resource of plan.resources){
     const node=view.resourceNodes.get(resource.id),event=sample.activeEvents.find(item=>item.resource===resource.id);

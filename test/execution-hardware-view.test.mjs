@@ -11,7 +11,7 @@ import {listHardwareIds} from '../scripts/check.mjs';
 
 const names = ['vector-add-double','vector-add-small-tiles','vector-add-single','vector-add-inplace','exp-double','reduce-sum',
   'kda-a3-pregram','kda-a3-solve','kda-a3-recurrence','kda-950-pregram','kda-950-solve','kda-950-recurrence',
-  'kda-cuda-prepare','kda-cuda-recurrence','ascend-950-vf-reuse','h200-lsu-vector-add','b200-tcgen05-mma'];
+  'kda-cuda-prepare','kda-cuda-recurrence','ascend-950-vf-reuse','h200-lsu-vector-add','b200-tcgen05-mma','b300-tcgen05-mma'];
 const load = async name => JSON.parse(await fs.readFile(new URL(`../examples/executions/${name}.json`, import.meta.url), 'utf8'));
 const overlaps = (a,b) => a.x<b.x+b.w-1e-6 && a.x+a.w>b.x+1e-6 && a.y<b.y+b.h-1e-6 && a.y+a.h>b.y+1e-6;
 const inside = (a,b) => a.x>=b.x && a.y>=b.y && a.x+a.w<=b.x+b.w && a.y+a.h<=b.y+b.h;
@@ -85,7 +85,7 @@ test('the rendered cards and routes keep one fitted geometry per chip across exe
 test('slot and tensor counts cannot change hardware geometry or route label anchors', async () => {
   for (const [chip, memory, offchip] of [
     ['ascend-a3', 'l1', 'gm'], ['ascend-950', 'l1', 'gm'], ['cuda-sm90', 'smem', 'hbm'],
-    ['cuda-sm100-b200', 'tmem', 'hbm']
+    ['cuda-sm100-b200', 'tmem', 'hbm'], ['cuda-sm103-b300', 'tmem', 'hbm']
   ]) {
     const document = await hardware(chip);
     const geometries = [];
