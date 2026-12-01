@@ -12,9 +12,11 @@ In the pinned engine checkout, read `docs/execution-model-contract.md` for the f
 
 ## Built-in hardware
 
-Use the existing `hardware/<id>.json` as the source of unit IDs, capacities and directed routes. Available IDs are `ascend-a3`, `ascend-950`, `cuda-sm90` (H200), and `cuda-sm100-b200` (B200). Check the route in the selected view before assigning a transfer or compute resource. A missing route or chip limits the part of the operator that can be modeled.
+Use the existing `hardware/<id>.json` as the source of unit IDs, capacities and directed routes. Available IDs are `ascend-a3`, `ascend-950`, `cuda-sm90` (H200), `cuda-sm100-b200` (B200), and `cuda-sm103-b300` (B300). Check the route in the selected view before assigning a transfer or compute resource. A missing route or chip limits the part of the operator that can be modeled.
 
-Use explicit SIMD RF slots for a 950 VF with source-visible register operations. The existing aggregate UB/Vector routes cover plans written at UB granularity. On H200 and B200, choose LSU for ordinary global loads and stores, and TMA for asynchronous bulk global/shared transfers. On B200, `tcgen05.mma` writes its accumulator to TMEM, and `tcgen05.ld` brings values into the thread RF for scalar arithmetic. State the MMA tile and the epilogue slice in the execution scope when they differ.
+Use explicit SIMD RF slots for a 950 VF with source-visible register operations. The existing aggregate UB/Vector routes cover plans written at UB granularity. On H200, B200, and B300, choose LSU for ordinary global loads and stores, and TMA for asynchronous bulk global/shared transfers. On B200 and B300, `tcgen05.mma` writes its accumulator to TMEM, and `tcgen05.ld` brings values into the thread RF for scalar arithmetic. State the MMA tile and the epilogue slice in the execution scope when they differ.
+
+The B300 model covers one B300 GPU in a DGX B300, with a representative SM and CTA. Use `sm_103a` for the B300 MMA example and check each modeled instruction against its PTX target notes. Treat B300's TMEM capacity grid as a teaching budget. Read `docs/hardware-inventory.md` in the engine checkout for scope and sources. [PTX 9.3](https://docs.nvidia.com/cuda/archive/13.3.0/parallel-thread-execution/index.html#tensorcore-5th-generation-instructions)
 
 ## Minimal example
 
