@@ -9,6 +9,7 @@ import {associate, frontends, lower} from './cli.mjs';
 import {capture} from './capture.mjs';
 import {sha} from './hivm.mjs';
 import {HARDWARE} from './hardware.mjs';
+import {validate} from './model.mjs';
 import {hasPhysicalRanges, layoutNote, projectPaths, representativePath} from './routes.mjs';
 
 const fixture = file => new URL('./evidence/' + file, import.meta.url);
@@ -51,10 +52,13 @@ test('independent registered frontend uses its own stage and the common lowering
         line:1, pipe:'input', after:[], reads:[range(from)], writes:[range(to)]}]};
   });
   t.after(() => frontends.delete(name));
-  const {graph} = lower(name, path, {identity, hardware:chip.id});
+  const run = lower(name, path, {identity, hardware:chip.id});
+  const {graph}=run;
   assert.equal(graph.nodes[0].stage,'fetch');
   assert.deepEqual(representativePath(graph,graph.nodes[0]),
     [{from:'gm',to:'l1',resource:'aic-mte2',kind:'transfer'}]);
+  graph.nodes[0].paths.AIC=[{from:'l0c',to:'gm',resource:'fixpipe',kind:'transfer'}];
+  assert.throws(()=>validate(run),/route does not match fetch/);
 });
 
 test('same NPUSim kernel in a different native launch remains independent', t => {
