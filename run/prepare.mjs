@@ -34,6 +34,10 @@ import {HARDWARE as hardware} from './hardware.mjs';
 const inline=x=>JSON.stringify(x).replaceAll('<','\\u003c');
 let html=readFileSync(path(root,'viewer.html'),'utf8').replace('/*__DATA__*/',()=> 'const SAMPLES='+inline(samples)+', HARDWARE='+inline(hardware)+';');
 html=html.replace('/*__MODEL__*/',()=>readFileSync(path(root,'model.mjs'),'utf8').replace("import {HARDWARE} from './hardware.mjs';",'').replaceAll('export ',''));
-html=html.replace('/*__VIEW__*/',()=>readFileSync(path(root,'replay.mjs'),'utf8').replaceAll('export ','')+'\n'+readFileSync(path(root,'viewer.js'),'utf8'));
+const replay=readFileSync(path(root,'replay.mjs'),'utf8')
+  .replace(/^import\s*\{\s*replayMemory\s*\}\s*from\s*['"]\.\/model\.mjs['"];?\s*$/m,'');
+const routes=readFileSync(path(root,'routes.mjs'),'utf8');
+html=html.replace('/*__VIEW__*/',()=>[routes,replay].map(source=>source.replaceAll('export ',''))
+  .concat(readFileSync(path(root,'viewer.js'),'utf8')).join('\n'));
 writeFileSync(path(root,'index.html'),html);
 

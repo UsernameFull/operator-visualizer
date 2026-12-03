@@ -44,6 +44,10 @@ node run/cli.mjs join --base pto-graph.json --in sim-capture.json --map run/evid
 
 ## 复验
 
+适配器可在 graph.capabilities 声明 physicalRanges 和 representativeRoutes。节点保留前端 stage、block 和已知的 pipe，kind 使用 transfer、compute 或 sync，coreType 描述逻辑核类别。reads/writes 的 space 表示地址空间。投影器使用硬件目录核对每段的方向、类型与资源，只有整条通路都能唯一解析时才输出 paths。程序事件可展示一条代表通路；采集记录的阶段关联只显示逻辑阶段。PTO 用例没有物理字节证据，两项能力均为 false。
+
+旧版 operator-run/1 可省略能力、节点类型与段类型。查看器从旧程序的读写范围识别字节证据，旧 PTO 示例中保存的示意路径不会触发物理高亮。
+
 ~~~sh
 npm run run:build
 npm run run:test

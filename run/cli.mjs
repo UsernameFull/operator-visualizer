@@ -7,16 +7,22 @@ import {capture} from './capture.mjs';
 import {program,join,validate} from './model.mjs';
 
 import {pto} from './pto.mjs';
-import {vectorRoutes} from './routes.mjs';
+import {projectPaths} from './routes.mjs';
+import {HARDWARE} from './hardware.mjs';
 export const frontends=new Map([['hivm',hivm],['pto-stage',pto]]);
 export function lower(adapter,path,options){
   const impl=frontends.get(adapter);if(!impl)throw Error('unknown frontend '+adapter);
   const bytes=readFileSync(path);
   if(options.sourceDigest && options.sourceDigest!==sha(bytes))throw Error('graph source SHA-256 mismatch');
   const graph={...impl({bytes,path,options}),adapter,sourceFile:basename(path),sourceDigest:sha(bytes),identity:options.identity};
-  if(!/^ascend-(a3|950)$/.test(options.hardware))throw Error('unsupported hardware for Ascend adapter');
-  const hw=JSON.parse(readFileSync(new URL('../hardware/'+options.hardware+'.json',import.meta.url),'utf8'));
-  for(const node of graph.nodes)node.paths=vectorRoutes(node.stage,hw);
+  const hw=HARDWARE[options.hardware];
+  if(!hw)throw Error('unknown hardware '+options.hardware);
+  if(graph.capabilities?.representativeRoutes){
+    for(const node of graph.nodes){
+      const paths=projectPaths(node,hw);
+      if(paths)node.paths=paths;
+    }
+  }
   return program(graph,options.hardware);
 }
 export function associate(base,imported,manifest){

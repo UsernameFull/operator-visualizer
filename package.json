@@ -6,7 +6,7 @@
   "description": "Observable application for operator memory and concurrency visualization",
   "scripts": {
     "run:build": "node run/prepare.mjs",
-    "run:test": "node --test run/test.mjs",
+    "run:test": "node --test run/test.mjs run/frontend-projection.test.mjs",
     "run:cli": "node run/cli.mjs",
     "dev": "npm --prefix observable run dev",
     "build": "npm --prefix observable run build",

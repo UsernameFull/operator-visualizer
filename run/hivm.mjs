@@ -82,7 +82,8 @@ export function hivm({bytes,path,options}) {
         }
         written.set(w.base,[...next,{start:w.start,end,id}]);
       }
-      const node={id,stage,block,tile,line:n.loc[0],column:n.loc[1],pipe,reads,writes,after:[...pred],...additional};
+      const kind = {load:'transfer',store:'transfer',vadd:'compute',vbrc:'compute'}[stage] || 'sync';
+      const node={id,stage,kind,coreType:'vector',block,tile,line:n.loc[0],column:n.loc[1],pipe,reads,writes,after:[...pred],...additional};
       if(writes.length){
         const roles={'%arg3':'A','%arg4':'B','%arg5':'C'};
         node.value=stage==='load'?roles[reads[0].base]||reads[0].base:stage==='vadd'?'C':stage==='store'?roles[writes[0].base]||writes[0].base:'padding';
@@ -152,6 +153,7 @@ export function hivm({bytes,path,options}) {
     func.children.forEach(visit);
     if(flags.size)fail(func,'unconsumed flags');
   }
-  return {name:match(func.attrs,/sym_name = "([^"]+)"/),source,nodes};
+  return {name:match(func.attrs,/sym_name = "([^"]+)"/),source,nodes,
+    capabilities:{physicalRanges:true,representativeRoutes:true}};
 }
 

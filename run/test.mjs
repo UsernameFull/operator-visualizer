@@ -48,9 +48,8 @@ test('byte ranges pending until flag consumption; same slot A then C',()=>{
  assert.equal(slot(3).readyLine,25);assert.equal(slot(4).value,'C');
  assert.deepEqual(slot(4).previous,['A@n0']);assert.equal(slot(4).readyLine,undefined);
  assert.equal(slot(6).readyLine,29);assert.equal(slot(6).end,1024);
- const pto=result('pto950').graph;
- assert.ok(pto.nodes[2].paths.AIV0.some(p=>p.to==='simd-rf0'));
- assert.deepEqual(g.nodes[0].paths.AIV0,[{from:'gm',to:'ub0',resource:'aiv0-mte2'}]);
+ const [{from,to,resource}]=g.nodes[0].paths.AIV0;
+ assert.deepEqual({from,to,resource},{from:'gm',to:'ub0',resource:'aiv0-mte2'});
 });
 function graph(file,extra){return lower('hivm',path(file),{...options,sourceDigest:null,...extra}).graph}
 for(const language of ['tilelang','triton']){

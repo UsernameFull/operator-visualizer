@@ -23,9 +23,11 @@ export function pto({bytes,path,options}){
    const dest=full.match(/outs\((%\w+)/)?.[1];
    if(!dest||![...inputs,dest].every(id=>defs.has(id)))throw Error(path+':'+location+': unresolved operands');
    const stage={tload:'load',tadd:'vadd',tstore:'store'}[m[1]],id='n'+nodes.length;
-   nodes.push({id,stage,line:location,column:5,reads:[],writes:[],after:inputs.map(v=>producer.get(v)).filter(Boolean),inputs,output:dest});
+   const kind=m[1]==='tadd'?'compute':'transfer';
+   nodes.push({id,stage,kind,coreType:'vector',line:location,column:5,reads:[],writes:[],after:inputs.map(v=>producer.get(v)).filter(Boolean),inputs,output:dest});
    producer.set(dest,id);
  }
  if(!found||!nodes.length)throw Error(path+':1:1: entry not found or empty');
- return {name:options.entry,source,nodes,granularity:'logical PTO stage sites'};
+ return {name:options.entry,source,nodes,granularity:'logical PTO stage sites',
+   capabilities:{physicalRanges:false,representativeRoutes:false}};
 }
