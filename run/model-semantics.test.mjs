@@ -67,6 +67,66 @@ test('keeps the committed TileLang input while its in-place output is pending', 
   assert.equal(slot(6).pending,undefined);
 });
 
+test('optional paths preserve write semantics and the replayed TileLang result', () => {
+  const run = archived('tilelang');
+  const {graph} = run;
+  const add = graph.nodes.find(node => node.stage==='vadd');
+  const commit = graph.nodes.find(node => node.stage==='wait_flag' && node.flag.startsWith('PIPE_V/PIPE_MTE3/'));
+  const [output] = add.writes;
+  delete add.paths;
+  validate(run);
+  const slot = bufferState(graph,commit).find(s => s.space===output.space &&
+    s.base===output.base && s.start===output.start && s.end===output.start+output.size);
+  assert.equal(slot.committed.writer,add.id);
+  assert.equal(slot.committed.value,'C');
+  assert.equal(slot.committed.readyLine,29);
+  assert.equal(slot.pending,undefined);
+  add.writes = [];
+  assert.throws(() => validate(run), /missing vadd compute writes at graph-sync\.mlir:26:3 \(n4\)/);
+});
+
+test('physical access requirements apply without route projection', () => {
+  const mutate = (stage,edit,expected) => {
+    const run = graphOnly('tilelang');
+    const node = run.graph.nodes.find(node=>node.stage===stage);
+    delete node.paths;
+    edit(node);
+    assert.throws(() => validate(run),expected);
+  };
+  mutate('load',node=>{node.writes=[]},/missing load transfer reads or writes at .*:19:3/);
+  mutate('store',node=>{node.reads=[]},/missing store transfer reads or writes at .*:30:3/);
+  mutate('vadd',node=>{node.reads.pop()},/invalid vadd vector reads or writes at .*:26:3/);
+  mutate('load',node=>{node.stage='custom-copy'; node.writes=[]},/missing custom-copy transfer reads or writes/);
+  mutate('vadd',node=>{node.stage='custom-compute'; node.writes=[]},/missing custom-compute compute writes/);
+});
+
+test('physical range capability agrees with the adapter', () => {
+  const physical = graphOnly('tilelang');
+  physical.graph.capabilities = {physicalRanges:false,representativeRoutes:false};
+  for (const node of physical.graph.nodes) {
+    delete node.paths;
+    node.reads=[];
+    node.writes=[];
+  }
+  assert.throws(() => validate(physical), /invalid physicalRanges for hivm graph graph-sync\.mlir/);
+  const logical = graphOnly('pto950');
+  validate(logical);
+  logical.graph.capabilities.physicalRanges = true;
+  assert.throws(() => validate(logical), /invalid physicalRanges for pto-stage graph/);
+});
+
+test('accepts zero-byte physical ranges and access-free synchronization', () => {
+  const graph = overlaps();
+  for (const node of graph.nodes) {
+    for (const access of [...node.reads,...node.writes]) access.size=0;
+  }
+  assert.doesNotThrow(() => program(graph,'ascend-a3'));
+  const barrier = graph.nodes.at(-1);
+  assert.deepEqual(bufferState(graph,barrier),[]);
+  delete barrier.pipe;
+  assert.throws(() => program(graph,'ascend-a3'), /missing barrier pipeline at overlap:4:1 \(ready\)/);
+});
+
 test('replays Triton banks and the third tile reuses the first bank', () => {
   const input = new URL('evidence/triton/graph-sync.mlir',import.meta.url);
   const opts = read('evidence/triton/graph.json');
