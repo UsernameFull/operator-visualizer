@@ -1,6 +1,7 @@
 import {empty,validate} from './model.mjs';
 import {sha} from './hivm.mjs';
-import {npusimInstructionKey} from './correlation.mjs';
+import {instructionPC, npusimInstructionKey} from './correlation.mjs';
+import {clockDecimal, validateRecordTime} from './time-axis.mjs';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
@@ -78,11 +79,11 @@ function attachProfilerLaunches(timeline, declared, binding, configPath) {
   if (launches.length) timeline.launchBinding = {...binding, summaryDigest: declared.summary.sha256, launches};
 }
 
-function simulatorTimes(input) {
+function simulatorTokens(input) {
   // Retain the decimal token alongside the legacy numeric value in parsed trace records.
   const tokens = /("(?:[^"\\]|\\.)*")(\s*:\s*)(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)|"(?:[^"\\]|\\.)*"/g;
   return JSON.parse(input.replace(tokens, (token, key, separator, value) => {
-    if (key && ['ts', 'dur'].includes(JSON.parse(key))) return key + separator + JSON.stringify(value);
+    if (key && ['ts', 'dur', 'pc'].includes(JSON.parse(key))) return key + separator + JSON.stringify(value);
     return token;
   })).traceEvents;
 }
@@ -95,7 +96,9 @@ function attachSimulatorLaunches(timeline, declared, binding, core, instructions
   const matches = new Map();
   for (const {core: instructionCore, id, name, pc, tick, durationTicks} of instructions) {
     if (instructionCore !== core) continue;
-    const key = JSON.stringify([name, pc, tick, durationTicks]);
+    const address = instructionPC(pc);
+    if (address == null || ![tick, durationTicks].every(Number.isSafeInteger)) continue;
+    const key = JSON.stringify([name, address, tick, durationTicks]);
     matches.set(key, matches.has(key) ? null : id);
   }
   const candidates = new Map();
@@ -103,7 +106,7 @@ function attachSimulatorLaunches(timeline, declared, binding, core, instructions
     const raw = record.raw;
     if ([raw, raw.args].some(point => (point?.launch_id != null && point.launch_id !== kernel.launchId) ||
       (point?.core_id != null && point.core_id !== core) || (point?.kernel_name != null && point.kernel_name !== binding.entry))) continue;
-    const instructionKey = npusimInstructionKey(raw, kernel.frequencyGHz);
+    const instructionKey = npusimInstructionKey(raw, kernel.frequencyGHz, record.startExact, record.durationExact);
     if (matches.get(instructionKey)) candidates.set(instructionKey, candidates.has(instructionKey) ? null : record);
   }
   const instructionsByIndex = {};
@@ -125,7 +128,7 @@ export function capture(bytes,meta,configPath){
   const run=empty(hardware),t={id,kind,identity,unit:'us',sourceDigest:meta.sha256,records:[]};
   if(kind==='npusim'){
     const input = bytes.toString('utf8');
-    const raw=JSON.parse(input), exact=simulatorTimes(input), names=new Map();
+    const raw=JSON.parse(input), exact=simulatorTokens(input), names=new Map();
     let instructions = [];
     for(const r of raw.traceEvents)if(r.ph==='M' && r.name==='process_name')names.set(r.pid,r.args.name);
     if(meta.database && configPath){
@@ -142,12 +145,28 @@ export function capture(bytes,meta,configPath){
     t.records=raw.traceEvents.map((r,index)=>({index,name:r.name,start:r.ts??null,duration:r.dur??null,
       ...(r.ts != null && {startExact:exact[index].ts}), ...(r.dur != null && {durationExact:exact[index].dur}),
       lane:names.get(r.pid)??String(r.pid),core:core??null,level:r.ph==='X'?'instruction':'record',raw:r}));
+    for (const record of t.records) {
+      validateRecordTime(t, record);
+      const pc = record.raw.args?.pc;
+      if (typeof pc === 'number') {
+        // Even a fractional JSON token can round to a safe-looking integer.
+        const token = exact[record.index].args.pc;
+        let integer = false;
+        if (instructionPC(pc) != null) {
+          const {coefficient, exponent} = clockDecimal(token);
+          integer = coefficient * 10n ** BigInt(Math.max(0, exponent)) ===
+            BigInt(pc) * 10n ** BigInt(Math.max(0, -exponent));
+        }
+        if (!integer) throw Error(t.id + '[' + record.index + '] unsafe numeric PC; supply an exact integer string');
+      }
+    }
     attachSimulatorLaunches(t, meta.binding, binding, core, instructions);
   }else if(kind==='msprof'){
     const rows=csvRecords(bytes,['Device_id','kernel_name','task_time(us)','task_start(us)','task_stop(us)','kernel_type','task_id','stream_id']);
     t.records=rows.map((raw,index)=>({index,name:raw.kernel_name==='N/A'?raw.kernel_type:raw.kernel_name,
       start:raw['task_start(us)'].trim(),duration:raw['task_time(us)'].trim(),lane:raw.kernel_type,core:null,
       device:raw.Device_id,level:raw.kernel_name==='N/A'?'record':'kernel',raw}));
+    for (const record of t.records) validateRecordTime(t, record);
     attachProfilerLaunches(t, meta.binding, binding, configPath);
   }else throw Error('unknown capture adapter '+kind);
   run.timelines.push(t);return validate(run);

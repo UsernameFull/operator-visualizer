@@ -21,7 +21,8 @@ with sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True) as databa
             "SELECT DISTINCT ExecInstrCoreId FROM ExecutedInstructions ORDER BY ExecInstrCoreId"
         )]
         evidence["instructions"] = [
-            {"core": core, "id": str(instr_id), "name": name, "pc": pc, "tick": start,
+            {"core": core, "id": str(instr_id), "name": name,
+             "pc": str(pc) if isinstance(pc, (int, str)) else None, "tick": start,
              "durationTicks": end - start}
             for core, instr_id, name, pc, start, end in database.execute(
                 "SELECT ExecInstrCoreId, ExecInstrId, ExecInstrName, SourceInstrAddr, "
