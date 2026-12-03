@@ -1,5 +1,5 @@
 import {HARDWARE} from './hardware.mjs';
-import {validateCorrelation} from './correlation.mjs';
+import {validateCorrelation, validateRecordPC} from './correlation.mjs';
 import {mlirOwnership} from './mlir-ownership.mjs';
 import {validateRecordTime} from './time-axis.mjs';
 export const format='operator-run/1';
@@ -324,6 +324,7 @@ export function validate(run){
     for(const r of t.records){
       check(Number.isSafeInteger(r.index)&&r.index>=0&&!records.has(r.index)&&text(r.name),'invalid record index/name');
       validateRecordTime(t,r);
+      validateRecordPC(t,r);
       records.set(r.index,r);
     }
     timelines.set(t.id,{t,records});

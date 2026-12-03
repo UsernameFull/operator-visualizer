@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {capture} from './capture.mjs';
 import {correlateRecord, validateCorrelation} from './correlation.mjs';
 import {sha} from './hivm.mjs';
+import {validate} from './model.mjs';
 import {captureRecordRole, relativeTimeAxis, validateRecordTime} from './time-axis.mjs';
 
 const fixture = path => fileURLToPath(new URL(path, import.meta.url));
@@ -17,6 +18,44 @@ const build = {file: 'kernel.o', sha256: sha(Buffer.from('built object'))};
 const originalStart = '1796298079625889.790';
 const actualKernel = {level: 'kernel', basis: 'Same session op_summary row'};
 const simStage = {level: 'stage', stage: 'vadd', basis: 'DB instruction and vector arithmetic'};
+
+test('standalone NPUSim validation locates unsafe numeric PCs without links', () => {
+  const run = readJSON('results/pto950-capture.json');
+  const timeline = run.timelines[0];
+  delete timeline.launchBinding;
+  const record = timeline.records.find(row => row.raw.args?.pc != null);
+  delete record.launch;
+  timeline.records = [record];
+  assert.equal(run.graph, null);
+  assert.deepEqual(run.links, []);
+  for (const pc of [0, Number.MAX_SAFE_INTEGER, '0x20000000000001', '18446744073709551615']) {
+    record.raw.args.pc = pc;
+    validate(run);
+    assert.equal(record.raw.args.pc, pc);
+  }
+  delete record.raw.args.pc;
+  validate(run);
+  for (const pc of [-1, 0.5, 2 ** 53]) {
+    record.raw.args.pc = pc;
+    assert.throws(() => validate(run), {message: timeline.id + '[' + record.index +
+      '] unsafe numeric PC; rebuild from the exact source with the PC as an exact integer string'});
+  }
+});
+
+test('bound NPUSim records accept equivalent exact PCs and reject unsafe numbers', () => {
+  const run = readJSON('results/pto950.json');
+  const link = run.links.find(link => link.level === 'stage');
+  const timeline = run.timelines.find(timeline => timeline.id === link.timeline);
+  const record = timeline.records.find(record => record.index === link.index);
+  const address = BigInt(record.raw.args.pc);
+  for (const pc of [address.toString(), '0x' + address.toString(16)]) {
+    record.raw.args.pc = pc;
+    validate(run);
+  }
+  record.raw.args.pc = 2 ** 53;
+  assert.throws(() => validate(run), error => error.message.startsWith(
+    timeline.id + '[' + record.index + '] unsafe numeric PC; rebuild from the exact source'));
+});
 
 function profilerFixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'run-correlation-'));
