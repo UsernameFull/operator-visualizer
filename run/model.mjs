@@ -1,4 +1,5 @@
 import {HARDWARE} from './hardware.mjs';
+import {validateCorrelation} from './correlation.mjs';
 export const format='operator-run/1';
 function check(condition,message){if(!condition)throw Error(message)}
 const text=x=>typeof x==='string' && x.length>0;
@@ -277,20 +278,13 @@ export function validate(run){
   for(const l of run.links){
     const target=timelines.get(l.timeline),r=target?.records.get(l.index);
     check(graph && r,'missing link endpoint');
-    compatible(graph.identity,target.t.identity);
     if(target.t.kind!=='program'){
-      let symbol;
-      if(target.t.kind==='msprof')symbol=r.raw?.kernel_name;
-      if(target.t.kind==='npusim'){
-        const e=target.t.kernelEvidence;
-        check(e?.field==='KernelInfo.name' && /^[0-9a-f]{64}$/.test(e.databaseDigest) && e.traceDigest===target.t.sourceDigest,'missing trace-bound kernel evidence');
-        symbol=e.kernel;
-        for(const name of [r.raw?.kernel_name,r.raw?.args?.kernel_name])if(name!=null)check(name===symbol,'kernel mismatch: trace record');
-      }
-      check(symbol===graph.name,'kernel mismatch: captured '+symbol+', graph '+graph.name);
+      validateCorrelation(graph,target.t,r,l);
+      continue;
     }
+    compatible(graph.identity,target.t.identity);
     check(text(l.basis),'missing link evidence');
-    if(l.level==='event')check(target.t.kind==='program' && nodes.has(l.node),'unproven event mapping');
+    if(l.level==='event')check(nodes.has(l.node),'unproven event mapping');
     else if(l.level==='stage') check([...nodes.values()].some(n=>n.stage===l.stage),'unknown linked stage');
     else check(l.level==='kernel','invalid evidence granularity');
   }
