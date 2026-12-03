@@ -1,9 +1,25 @@
+import {HARDWARE} from './hardware.mjs';
 export const format='operator-run/1';
 function check(condition,message){if(!condition)throw Error(message)}
 const text=x=>typeof x==='string' && x.length>0;
 export function compatible(a,b){
   for(const key of ['build','target','launch']){
     check(text(a?.[key])&&a[key]===b?.[key],'identity mismatch: '+key);
+  }
+}
+function validatePaths(node,hardware){
+  if(!Object.hasOwn(node,'paths'))return;
+  const paths=node.paths, location=node.id+'.paths';
+  check(paths && typeof paths==='object' && !Array.isArray(paths),'invalid '+location);
+  for(const [lane,segments] of Object.entries(paths)){
+    check(['AIV0','AIV1'].includes(lane) && Array.isArray(segments),'invalid '+location+'.'+lane);
+    for(const [i,segment] of segments.entries()){
+      const at=location+'.'+lane+'['+i+']';
+      check(segment && [segment.from,segment.to,segment.resource].every(text),'invalid route at '+at);
+      const links=hardware?.views?.cv?.links;
+      check(links?.some(l=>l.from===segment.from && l.to===segment.to && l.resource===segment.resource),'unknown directed route at '+at);
+      check(i===0 || segments[i-1].to===segment.from,'disconnected route at '+at);
+    }
   }
 }
 export function validate(run){
@@ -29,6 +45,7 @@ export function validate(run){
         check(Array.isArray(list),'missing memory accesses');
         for(const r of list)check(['gm','ub'].includes(r.space)&&text(r.base)&&[r.start,r.size,r.limit].every(Number.isSafeInteger)&&r.start>=0&&r.size>=0&&r.start+r.size<=r.limit,'invalid range');
       }
+      validatePaths(n,Object.hasOwn(HARDWARE,run.hardware)?HARDWARE[run.hardware]:null);
       nodes.set(n.id,n);
     }
   }

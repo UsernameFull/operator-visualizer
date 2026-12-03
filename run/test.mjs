@@ -12,6 +12,21 @@ const result=n=>json('results/'+n+'.json');
 import {bufferState} from './replay.mjs';
 import {associate} from './cli.mjs';
 const options=json('evidence/triton/graph.json');
+test('reject malformed, reversed, disconnected and nonexistent hardware paths',()=>{
+ const bad=json('verification/bad-route.json'), node=bad.graph.nodes[0];
+ assert.throws(()=>validate(bad),/invalid route at n0.paths.AIV0\[0\]/);
+ for(const route of [
+   {from:'ub0',to:'gm',resource:'aiv0-mte2'},
+   {from:'gm',to:'missing',resource:'aiv0-mte2'},
+   {from:'gm',to:'ub0',resource:'not-in-catalog'}
+ ]){
+   node.paths.AIV0=[route]; assert.throws(()=>validate(bad),/unknown directed route/);
+ }
+ const valid={from:'gm',to:'ub0',resource:'aiv0-mte2'};
+ node.paths.AIV0=[valid,valid];assert.throws(()=>validate(bad),/disconnected/);
+ node.paths.AIV0={};assert.throws(()=>validate(bad),/invalid n0.paths/);
+ delete node.paths;assert.doesNotThrow(()=>validate(bad));
+});
 test('PTO capture identity comes from DB, graph from selected symbol',()=>{
  const evidence='evidence/pto950/';
  const cfg=json(evidence+'graph.json');

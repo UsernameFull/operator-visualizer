@@ -51,6 +51,32 @@ try{
  await page.setViewportSize({width:390,height:844});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.screenshot({path:qa+'mobile.png',fullPage:true});
+ const snapshot=()=>page.evaluate(()=>{
+   const main=document.querySelector('main').cloneNode(true);
+   main.querySelector('#error').textContent='';
+   return {main:main.outerHTML,chart:document.querySelector('canvas').toDataURL(),
+     controls:['sample','timeline','filter','seek'].map(id=>document.getElementById(id).value)};
+ });
+ for(const width of [1440,375]){
+   await page.setViewportSize({width,height:840});
+   for(const name of ['pto950-capture','pto950','tilelang']){
+     await page.locator('#open').setInputFiles(dir+'results/'+name+'.json');
+     await page.waitForFunction(()=>!document.querySelector('#error').textContent);
+     if(name==='pto950')await page.selectOption('#timeline','npusim-0');
+     if(name.startsWith('pto950'))await page.fill('#filter','RV_VADD');
+     for(let i=0;i<(name==='tilelang'?6:1);i++)await page.click('#next');
+     const before=await snapshot();
+     await page.locator('#open').setInputFiles(qa+'bad-route.json');
+     await page.waitForFunction(()=>document.querySelector('#error').textContent.includes('invalid route at n0.paths.AIV0[0]'));
+     assert.deepEqual(await snapshot(),before);
+     if(name==='tilelang')assert.match(await page.locator('#buffers').innerText(),/就绪 · L29/);
+     await page.click('#back');
+     assert.notDeepEqual(await snapshot(),before);
+   }
+   await page.locator('#open').setInputFiles(dir+'results/triton.json');
+   await page.waitForFunction(()=>document.querySelector('#title').textContent==='vector_add'&&!document.querySelector('#error').textContent);
+ }
+ console.log('PASS original QA bad-route: atomic failure and recovery from capture, stage and ready-buffer views at 1440px and 375px');
  assert.deepEqual(errors,[]);
  console.log('PASS file:// Edge · TileLang L26 · 6.180 us kernel · 16 RV_VADD stage links · PTO L61 · standalone 257 records · bad build rejected · export · Triton L73 · 390px viewport');
 }finally{await browser.close()}

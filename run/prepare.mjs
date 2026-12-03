@@ -30,11 +30,10 @@ for(const name of ['tilelang','triton','pto950']){
   }
   samples[name]=run;save(path(results,name+'.json'),run);
 }
-const hardware={};
-for(const file of readdirSync(path(root,'../hardware')).filter(f=>f.endsWith('.json'))){const h=JSON.parse(readFileSync(path(root,'../hardware',file)));hardware[h.id]=h}
+import {HARDWARE as hardware} from './hardware.mjs';
 const inline=x=>JSON.stringify(x).replaceAll('<','\\u003c');
 let html=readFileSync(path(root,'viewer.html'),'utf8').replace('/*__DATA__*/',()=> 'const SAMPLES='+inline(samples)+', HARDWARE='+inline(hardware)+';');
-html=html.replace('/*__MODEL__*/',()=>readFileSync(path(root,'model.mjs'),'utf8').replaceAll('export ',''));
+html=html.replace('/*__MODEL__*/',()=>readFileSync(path(root,'model.mjs'),'utf8').replace("import {HARDWARE} from './hardware.mjs';",'').replaceAll('export ',''));
 html=html.replace('/*__VIEW__*/',()=>readFileSync(path(root,'replay.mjs'),'utf8').replaceAll('export ','')+'\n'+readFileSync(path(root,'viewer.js'),'utf8'));
 writeFileSync(path(root,'index.html'),html);
 
