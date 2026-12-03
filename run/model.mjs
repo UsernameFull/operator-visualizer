@@ -7,20 +7,202 @@ export function compatible(a,b){
     check(text(a?.[key])&&a[key]===b?.[key],'identity mismatch: '+key);
   }
 }
-function validatePaths(node,hardware){
+const stageKinds = {load:'transfer',store:'transfer',vadd:'compute',vbrc:'compute',
+  set_flag:'sync',wait_flag:'sync',barrier:'sync'};
+function nodeLocation(graph,node){
+  return (graph.sourceFile || graph.name)+':'+node.line+':'+(node.column ?? 1)+' ('+node.id+')';
+}
+function validatePaths(graph,node,hardware){
   if(!Object.hasOwn(node,'paths'))return;
   const paths=node.paths, location=node.id+'.paths';
   check(paths && typeof paths==='object' && !Array.isArray(paths),'invalid '+location);
+  check(graph.capabilities?.representativeRoutes!==false,'unexpected '+location);
   for(const [lane,segments] of Object.entries(paths)){
-    check(['AIV0','AIV1'].includes(lane) && Array.isArray(segments),'invalid '+location+'.'+lane);
+    const group=hardware.views.cv.groups.find(group=>group.id.toUpperCase()===lane);
+    check(group && Array.isArray(segments),'invalid '+location+'.'+lane);
+    const kinds=[];
     for(const [i,segment] of segments.entries()){
       const at=location+'.'+lane+'['+i+']';
       check(segment && [segment.from,segment.to,segment.resource].every(text),'invalid route at '+at);
       const links=hardware?.views?.cv?.links;
-      check(links?.some(l=>l.from===segment.from && l.to===segment.to && l.resource===segment.resource),'unknown directed route at '+at);
+      const link=links.find(l=>l.from===segment.from && l.to===segment.to && l.resource===segment.resource
+        && (segment.kind===undefined || segment.kind===l.kind));
+      check(link,'unknown directed route at '+at);
+      kinds.push(link.kind);
       check(i===0 || segments[i-1].to===segment.from,'disconnected route at '+at);
     }
+    if(!segments.length){
+      check(node.kind!=='transfer' && node.kind!=='compute','missing route at '+location+'.'+lane);
+      continue;
+    }
+    const ub=group.memories.find(memory=>/^ub\d+$/.test(memory));
+    const points=[segments[0].from,...segments.map(segment=>segment.to)];
+    const kind=node.kind ?? (Object.hasOwn(stageKinds,node.stage) ? stageKinds[node.stage] : undefined);
+    const spaces=(endpoint,accesses)=>accesses.length && accesses.every(access=>
+      access.space===endpoint || access.space==='ub' && endpoint===ub);
+    const logical=graph.capabilities?.physicalRanges===false || graph.adapter==='pto-stage' && !node.reads.length && !node.writes.length;
+    const ends=logical ? {load:['gm',ub],store:[ub,'gm'],vadd:[ub,ub]}[node.stage] : null;
+    const forward=ends ? points[0]===ends[0] && points.at(-1)===ends[1] :
+      (kind==='compute' && !node.reads.length ?
+        points[0]===group.id || node.kind===undefined && spaces(points[0],node.writes) :
+        spaces(points[0],node.reads))
+        && spaces(points.at(-1),node.writes);
+    const computeAt=points.indexOf(group.id);
+    const routedCompute=computeAt>=0 && kinds[computeAt]==='write' &&
+      (computeAt===0 || kinds[computeAt-1]==='read') &&
+      kinds.every((kind,index)=>kind===(index===computeAt ? 'write' : index===computeAt-1 ? 'read' : 'transfer'));
+    check(forward && segments.every(segment=>group.resources.includes(segment.resource))
+      && (kind==='compute' ? routedCompute : kind==='transfer' && kinds.every(kind=>kind==='transfer')),
+      'route does not match '+node.stage+' at '+location+'.'+lane+' '+nodeLocation(graph,node));
   }
+}
+
+function memoryKey(node,access){
+  // The IR projection orders operations within one logical block.
+  return JSON.stringify([node.block ?? null,access.space,access.base]);
+}
+function intersection(slot,range){
+  return slot.start < range.end && range.start < slot.end;
+}
+function replaceRange(slots,range,replace){
+  const next=[];
+  let cursor=range.start;
+  for(const slot of slots){
+    if(slot.end<=range.start){next.push(slot);continue}
+    if(slot.start>=range.end)break;
+    if(slot.start<range.start)next.push({...slot,end:range.start});
+    const start=Math.max(slot.start,range.start),end=Math.min(slot.end,range.end);
+    if(cursor<start)next.push(replace(null,cursor,start));
+    next.push(replace(slot,start,end));
+    cursor=end;
+    if(slot.end>range.end)next.push({...slot,start:range.end});
+  }
+  if(cursor<range.end)next.push(replace(null,cursor,range.end));
+  return [...next,...slots.filter(slot=>slot.start>=range.end)];
+}
+export function replayMemory(graph,selected){
+  const allocations=new Map(), processed=new Map(), blocks=new Map();
+  const gmOutputs=new Set(graph.nodes.flatMap(node=>node.writes
+    .filter(access=>access.space==='gm' && access.size).map(access=>access.base)));
+  const fail=(node,message)=>check(false,message+' at '+nodeLocation(graph,node));
+  for(const node of graph.nodes){
+    const block=node.block ?? null;
+    if(!blocks.has(block))blocks.set(block,{tails:new Map(),signals:new Map()});
+    const {tails,signals}=blocks.get(block);
+    const dependencies=new Set();
+    const queue=[...node.after];
+    while(queue.length){
+      const id=queue.pop();
+      if(dependencies.has(id))continue;
+      dependencies.add(id);
+      queue.push(...processed.get(id).node.after);
+    }
+    const ordered=(version)=>!version || dependencies.has(version.writer);
+    const samePipe=(version)=>node.pipe && version.pipe===node.pipe && version.block===block;
+    const ready=(version)=>samePipe(version) || version.completions.some(id=>dependencies.has(id));
+    const requireAccess=(version,range,action)=>{
+      if(!ordered(version))fail(node,'missing dependency on '+version.writer+' for '+action+' '+range);
+      if(version && !ready(version))fail(node,'unsynchronized '+action+' '+range+' from '+version.writer);
+    };
+    const complete=(version)=>{
+      version.completions.push(node.id);
+      version.readyLine??=node.line;
+    };
+    const pipeTail=tails.get(node.pipe);
+    if(pipeTail && !dependencies.has(pipeTail))fail(node,'missing pipeline dependency on '+pipeTail);
+    const accessRange=(access)=>({...access,end:access.start+access.size});
+    const describe=(access)=>access.space+'/'+access.base+' ['+access.start+', '+access.end+')';
+    for(const access of node.reads.filter(access=>access.size)){
+      const range=accessRange(access),key=memoryKey(node,access);
+      const slots=allocations.get(key) || [];
+      const implicitInput=access.space==='gm' && !gmOutputs.has(access.base);
+      let cursor=range.start;
+      for(const slot of slots.filter(slot=>intersection(slot,range))){
+        if(slot.start>cursor && !implicitInput)fail(node,'uninitialized read '+describe(range));
+        requireAccess(slot.latest,describe(range),'read');
+        cursor=Math.max(cursor,slot.end);
+      }
+      if(cursor<range.end && !implicitInput)fail(node,'uninitialized read '+describe(range));
+      if(implicitInput)continue;
+      allocations.set(key,replaceRange(slots,range,(slot,start,end)=>({
+        ...slot,space:access.space,base:access.base,block,start,end,
+        readers:[...(slot?.readers || []),node.id],
+      })));
+    }
+    const writes=[];
+    for(const access of node.writes.filter(access=>access.size)){
+      const range=accessRange(access),key=memoryKey(node,access),slots=allocations.get(key) || [];
+      const version={value:node.value||node.id,writer:node.id,pipe:node.pipe,block,line:node.line,completions:[]};
+      if(!node.pipe)complete(version);
+      allocations.set(key,replaceRange(slots,range,(slot,start,end)=>{
+        const prior=slot?.latest;
+        if(prior?.writer===node.id)fail(node,'overlapping writes '+describe(range));
+        requireAccess(prior,describe(range),'overwrite');
+        for(const reader of slot?.readers || []){
+          if(reader!==node.id)requireAccess(processed.get(reader).execution,describe(range),'reuse after reader');
+        }
+        return {space:access.space,base:access.base,block,start,end,latest:version,
+          versions:[...(slot?.versions || []),version],readers:[],
+          previous:prior ? [prior.value+'@'+prior.writer] : []};
+      }));
+      writes.push(version);
+    }
+    const execution={writer:node.id,pipe:node.pipe,block,line:node.line,completions:[]};
+    if(!node.pipe)complete(execution);
+    const completePrior=(at,pipe)=>{
+      for(const id of at){
+        const event=processed.get(id);
+        if(event.execution.block===block && (pipe==='PIPE_ALL' || event.node.pipe===pipe)){
+          complete(event.execution);
+          event.writes.forEach(complete);
+        }
+      }
+    };
+    if(node.stage==='set_flag' || node.stage==='wait_flag'){
+      const [from,to,event,...extra]=typeof node.flag==='string' ? node.flag.split('/') : [];
+      if(!from || !to || !event || extra.length || node.pipe!==(node.stage==='set_flag'?from:to)){
+        fail(node,'invalid synchronization flag');
+      }
+      if(node.stage==='set_flag'){
+        if(signals.has(node.flag))fail(node,'flag set twice '+node.flag);
+        signals.set(node.flag,{id:node.id,dependencies});
+      }else{
+        const signal=signals.get(node.flag);
+        if(!signal || !dependencies.has(signal.id))fail(node,'missing set dependency for flag '+node.flag);
+        completePrior(signal.dependencies,from);
+        signals.delete(node.flag);
+      }
+    }
+    if(node.stage==='barrier'){
+      if(node.pipe==='PIPE_ALL'){
+        for(const tail of tails.values()){
+          if(!dependencies.has(tail))fail(node,'missing barrier dependency on '+tail);
+        }
+        for(const pipe of tails.keys())tails.set(pipe,node.id);
+      }
+      completePrior(dependencies,node.pipe);
+    }
+    if(node.pipe)tails.set(node.pipe,node.id);
+    processed.set(node.id,{node,execution,writes});
+    if(node.id===selected?.id)break;
+  }
+  if(!selected){
+    for(const {signals} of blocks.values()){
+      for(const signal of signals.values())fail(processed.get(signal.id).node,'unconsumed synchronization flag');
+    }
+    return [];
+  }
+  const result=[];
+  for(const slots of allocations.values()){
+    for(const {space,base,block,start,end,latest,versions,previous} of slots){
+      if(!latest || block!==(selected.block ?? null))continue;
+      const snapshot=version=>version && {value:version.value,writer:version.writer,line:version.line,readyLine:version.readyLine};
+      result.push({space,base,start,end,...snapshot(latest),previous:[...previous],
+        committed:snapshot(versions.slice().reverse().find(version=>version.completions.length)),
+        pending:latest.completions.length ? undefined : snapshot(latest)});
+    }
+  }
+  return result.sort((a,b)=>a.space.localeCompare(b.space)||a.base.localeCompare(b.base)||a.start-b.start);
 }
 export function validate(run){
   check(run?.format===format,'unknown document format');
@@ -28,6 +210,12 @@ export function validate(run){
   const graph=run.graph, nodes=new Map(), timelines=new Map();
   if(graph){
     check(text(graph.source)&&text(graph.name)&&Array.isArray(graph.nodes),'invalid graph');
+    check(Object.hasOwn(HARDWARE,run.hardware),'unknown graph hardware: '+run.hardware);
+    const hardware=HARDWARE[run.hardware];
+    if(graph.capabilities!==undefined){
+      check(typeof graph.capabilities?.physicalRanges==='boolean' &&
+        typeof graph.capabilities?.representativeRoutes==='boolean','invalid graph capabilities');
+    }
     compatible(graph.identity,graph.identity);
     const source=graph.source.split('\n'),lines=source.length;
     const owners=[];
@@ -37,17 +225,43 @@ export function validate(run){
       if(match)symbol=match[1];
       owners.push(symbol);
     }
+    const logicalProducers=new Map();
     for(const n of graph.nodes){
       check(text(n.id)&&!nodes.has(n.id)&&text(n.stage)&&Number.isInteger(n.line)&&n.line>0&&n.line<=lines,'invalid node/source anchor');
       if(['hivm','pto-stage'].includes(graph.adapter))check(owners[n.line-1]===graph.name,'kernel mismatch: source anchor '+n.line);
-      check(Array.isArray(n.after)&&n.after.every(id=>nodes.has(id)),'invalid dependency: '+n.id);
+      const at=nodeLocation(graph,n);
+      check(Array.isArray(n.after)&&n.after.every(id=>nodes.has(id)),'invalid dependency at '+at);
+      for(const key of ['coreType','pipe'])check(n[key]===undefined || text(n[key]),'invalid '+key+' at '+at);
+      const kind=Object.hasOwn(stageKinds,n.stage) ? stageKinds[n.stage] : undefined;
+      check(n.kind===undefined || ['transfer','compute','sync','control'].includes(n.kind)
+        && (!kind || n.kind===kind),'invalid node kind at '+at);
       for(const list of [n.reads,n.writes]){
-        check(Array.isArray(list),'missing memory accesses');
-        for(const r of list)check(['gm','ub'].includes(r.space)&&text(r.base)&&[r.start,r.size,r.limit].every(Number.isSafeInteger)&&r.start>=0&&r.size>=0&&r.start+r.size<=r.limit,'invalid range');
+        check(Array.isArray(list),'missing memory accesses at '+at);
+        for(const r of list)check(r && (r.space==='ub' ? Object.hasOwn(hardware.views.cv.memories,'ub0') :
+          Object.hasOwn(hardware.views.cv.memories,r.space))&&text(r.base)&&
+          [r.start,r.size,r.limit].every(Number.isSafeInteger)&&r.start>=0&&r.size>=0&&
+          r.start+r.size<=r.limit,'invalid range at '+at);
       }
-      validatePaths(n,Object.hasOwn(HARDWARE,run.hardware)?HARDWARE[run.hardware]:null);
+      if(graph.adapter==='pto-stage' || graph.capabilities?.physicalRanges===false){
+        check(!n.reads.length && !n.writes.length,'physical memory in logical graph at '+at);
+        if(graph.adapter==='pto-stage'){
+          check(Array.isArray(n.inputs) && n.inputs.every(text) && text(n.output),'invalid PTO operands at '+at);
+          for(const input of n.inputs){
+            const writer=logicalProducers.get(input);
+            check(writer ? n.after.includes(writer) : n.stage==='load','missing logical definition of '+input+' at '+at);
+          }
+          logicalProducers.set(n.output,n.id);
+        }
+      }else if(n.stage==='load' || n.stage==='store'){
+        const [read]=n.reads,[write]=n.writes;
+        check(n.reads.length===1 && n.writes.length===1 && read.size===write.size &&
+          (n.stage==='load' ? read.space==='gm' && write.space!=='gm' : read.space!=='gm' && write.space==='gm'),
+          'invalid '+n.stage+' memory direction at '+at);
+      }
+      validatePaths(graph,n,hardware);
       nodes.set(n.id,n);
     }
+    replayMemory(graph);
   }
   for(const t of run.timelines){
     check(text(t.id)&&!timelines.has(t.id)&&Array.isArray(t.records)&&['npusim','msprof','program'].includes(t.kind),'invalid timeline');

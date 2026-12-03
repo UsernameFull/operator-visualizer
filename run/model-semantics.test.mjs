@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import test from 'node:test';
+import {lower} from './cli.mjs';
+import {empty, program, validate} from './model.mjs';
+import {bufferState} from './replay.mjs';
+
+const read = name => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
+const archived = name => read('results/' + name + '.json');
+const graphOnly = name => {
+  const {graph, hardware} = archived(name);
+  return { ...empty(hardware), graph };
+};
+
+test('reports a missing GM to UB write even with repaired dependency references', () => {
+  const run = graphOnly('tilelang');
+  const [load] = run.graph.nodes.splice(0, 1);
+  for (const node of run.graph.nodes) node.after = node.after.filter(id => id !== load.id);
+  assert.throws(() => validate(run), /uninitialized read ub\/UB\/block0 \[0, 1024\) at .*:26:3 \(n4\)/);
+});
+
+test('requires pipeline ordering, write dependencies and flag completion', () => {
+  const noDependencies = graphOnly('tilelang');
+  for (const node of noDependencies.graph.nodes) node.after = [];
+  assert.throws(() => validate(noDependencies), /missing pipeline dependency.*:22:3 \(n1\)/);
+
+  const noWait = graphOnly('tilelang');
+  const wait = noWait.graph.nodes.splice(3, 1)[0];
+  for (const node of noWait.graph.nodes) node.after = node.after.filter(id => id !== wait.id);
+  assert.throws(() => validate(noWait), /unsynchronized read.*:26:3 \(n4\)/);
+
+  const wrongFlag = graphOnly('tilelang');
+  wrongFlag.graph.nodes[3].flag = 'PIPE_MTE2/PIPE_V/1';
+  assert.throws(() => validate(wrongFlag), /missing set dependency.*:25:3 \(n3\)/);
+});
+
+test('rejects a catalog-valid reverse transfer and checks declared segment kind', () => {
+  const run = graphOnly('tilelang');
+  const [node] = run.graph.nodes;
+  node.paths.AIV0 = [{from:'ub0',to:'gm',resource:'aiv0-mte3',kind:'transfer'}];
+  assert.throws(() => validate(run), /route does not match load at n0.paths.AIV0 .*:19:3/);
+  node.paths.AIV0 = [{from:'gm',to:'ub0',resource:'aiv0-mte2',kind:'read'}];
+  assert.throws(() => validate(run), /unknown directed route at n0.paths.AIV0\[0\]/);
+});
+
+test('requires known graph hardware without paths while standalone capture may omit its ID', () => {
+  const run = graphOnly('tilelang');
+  run.hardware = 'unknown-chip';
+  for (const node of run.graph.nodes) delete node.paths;
+  assert.throws(() => validate(run), /unknown graph hardware: unknown-chip/);
+  const capture = archived('tilelang-capture');
+  capture.hardware = '';
+  assert.doesNotThrow(() => validate(capture));
+});
+
+test('keeps the committed TileLang input while its in-place output is pending', () => {
+  const {graph} = graphOnly('tilelang');
+  const slot = i => bufferState(graph,graph.nodes[i]).find(s => s.space==='ub' && s.start===0);
+  assert.equal(slot(0).pending.value,'A');
+  assert.equal(slot(0).committed,undefined);
+  assert.equal(slot(3).committed.readyLine,25);
+  assert.equal(slot(4).committed.value,'A');
+  assert.equal(slot(4).pending.value,'C');
+  assert.deepEqual(slot(4).previous,['A@n0']);
+  assert.equal(slot(6).committed.value,'C');
+  assert.equal(slot(6).pending,undefined);
+});
+
+test('replays Triton banks and the third tile reuses the first bank', () => {
+  const input = new URL('evidence/triton/graph-sync.mlir',import.meta.url);
+  const opts = read('evidence/triton/graph.json');
+  const {graph} = lower('hivm',fileURLToPath(input),{...opts,grid:[16,6,1],blocks:40});
+  const adds = graph.nodes.filter(n => n.block===0 && n.stage==='vadd');
+  const states = adds.map(node => {
+    const [write] = node.writes;
+    return bufferState(graph,node).find(s => s.space==='ub' && s.start===write.start);
+  });
+  assert.equal(states[0].start,states[2].start);
+  assert.notEqual(states[0].start,states[1].start);
+  assert.equal(states[2].committed.writer,states[0].writer);
+  assert.equal(states[2].pending.writer,adds[2].id);
+});
+
+function overlaps() {
+  const access = (space,start,size) => ({space,base:'same',start,size,limit:32});
+  const node = (id,line,stage,pipe,reads,writes,after) => ({id,line,stage,pipe,reads,writes,after});
+  return {
+    name:'overlap',source:'copy\npatch\nobserved\nread',identity:{build:'b',target:'t',launch:'l'},
+    nodes:[
+      node('gm',1,'seed',undefined,[],[access('gm',0,16)],[]),
+      node('ub',2,'load','PIPE_MTE2',[access('gm',0,16)],[access('ub',0,16)],['gm']),
+      node('patch',3,'vbrc','PIPE_MTE2',[],[access('ub',4,8)],['ub']),
+      node('ready',4,'barrier','PIPE_ALL',[],[],['patch']),
+    ]
+  };
+}
+
+test('splits partially overwritten intervals and distinguishes the same base in GM and UB', () => {
+  const graph = overlaps();
+  assert.doesNotThrow(() => program(graph,'ascend-a3'));
+  const pending = bufferState(graph,graph.nodes[2]);
+  assert.deepEqual(pending.map(s=>[s.space,s.start,s.end,s.writer]),[
+    ['gm',0,16,'gm'],['ub',0,4,'ub'],['ub',4,12,'patch'],['ub',12,16,'ub'],
+  ]);
+  assert.equal(pending[2].pending.writer,'patch');
+  assert.equal(pending[2].committed,undefined);
+  const committed = bufferState(graph,graph.nodes[3]);
+  assert.equal(committed[2].committed.writer,'patch');
+  assert.equal(committed[2].pending,undefined);
+  assert.equal(committed[3].committed.writer,'ub');
+});
+
+test('rejects reuse while a different pipeline still holds an overlapping read', () => {
+  const graph = overlaps();
+  graph.nodes.push(
+    {id:'read',line:4,stage:'inspect',pipe:'PIPE_V',reads:[{space:'ub',base:'same',start:4,size:8,limit:32}],writes:[],after:['ready']},
+    {id:'reuse',line:4,stage:'vbrc',pipe:'PIPE_MTE2',reads:[],writes:[{space:'ub',base:'same',start:8,size:8,limit:32}],after:['read','ready']},
+  );
+  assert.throws(() => program(graph,'ascend-a3'), /unsynchronized reuse after reader.*\(reuse\)/);
+});
+
+test('logical PTO stage dependencies still validate without physical addresses or routes', () => {
+  const run = graphOnly('pto950');
+  run.graph.capabilities = {physicalRanges:false,representativeRoutes:false};
+  for (const node of run.graph.nodes) delete node.paths;
+  validate(run);
+  assert.deepEqual(bufferState(run.graph,run.graph.nodes[2]),[]);
+  run.graph.nodes[2].after = ['n0'];
+  assert.throws(() => validate(run), /missing logical definition of %b.*:61:5 \(n2\)/);
+});
+
+test('validates an AIC transfer to L1 using the catalog lane and actual memory spaces', () => {
+  const graph = overlaps();
+  const load = graph.nodes[1];
+  load.kind = 'transfer';
+  load.coreType = 'cube';
+  load.writes[0].space = 'l1';
+  load.paths = {AIC:[{from:'gm',to:'l1',resource:'aic-mte2',kind:'transfer'}]};
+  graph.nodes.length = 2;
+  assert.doesNotThrow(() => program(graph,'ascend-a3'));
+  assert.equal(bufferState(graph,load).find(s => s.space==='l1').pending.writer,load.id);
+});
