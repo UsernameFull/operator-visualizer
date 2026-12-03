@@ -1,6 +1,7 @@
 import {HARDWARE} from './hardware.mjs';
 import {validateCorrelation} from './correlation.mjs';
 import {mlirOwnership} from './mlir-ownership.mjs';
+import {validateRecordTime} from './time-axis.mjs';
 export const format='operator-run/1';
 function check(condition,message){if(!condition)throw Error(message)}
 const text=x=>typeof x==='string' && x.length>0;
@@ -322,7 +323,7 @@ export function validate(run){
     const records=new Map();
     for(const r of t.records){
       check(Number.isSafeInteger(r.index)&&r.index>=0&&!records.has(r.index)&&text(r.name),'invalid record index/name');
-      if(r.start!=null)check(Number.isFinite(Number(r.start))&&Number(r.duration??0)>=0&&Number.isFinite(Number(r.duration??0)),'invalid timestamp');
+      validateRecordTime(t,r);
       records.set(r.index,r);
     }
     timelines.set(t.id,{t,records});
