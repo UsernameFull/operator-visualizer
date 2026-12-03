@@ -1,20 +1,13 @@
+import {captureRecordRole} from './time-axis.mjs';
 const $=id=>document.getElementById(id);
 const layout=globalThis.document?.querySelector('main').cloneNode(true);
 let run, observer;
 
-// The integration commit replaces this adapter with the shared capture classifier.
-function captureRole(timeline,record){
-  if(timeline.kind==='npusim' && record.raw?.ph==='M')return 'metadata';
-  if(timeline.kind==='npusim' && record.name==='TICK_START_EVENT')return 'control';
-  if(timeline.kind==='msprof' && record.name.startsWith('PROFILING_'))return 'control';
-  return 'activity';
-}
-
 export function timelineView(timeline,axis,links,term=''){
   const linked=new Set(links.filter(l=>l.timeline===timeline.id).map(l=>l.index));
-  const records=timeline.records.filter(r=>(term || captureRole(timeline,r)!=='metadata') &&
+  const records=timeline.records.filter(r=>(term || captureRecordRole(timeline,r)!=='metadata') &&
     [r.index,r.name,r.lane].join(' ').toLowerCase().includes(term.toLowerCase()));
-  const activities=records.filter(r=>captureRole(timeline,r)==='activity' && axis.byIndex.get(r.index)?.duration>0);
+  const activities=records.filter(r=>captureRecordRole(timeline,r)==='activity' && axis.byIndex.get(r.index)?.duration>0);
   const associated=activities.filter(r=>linked.has(r.index));
   const focus=associated.length?associated:activities.length?activities:records;
   function bounds(rows){

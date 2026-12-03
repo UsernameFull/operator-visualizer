@@ -41,14 +41,22 @@ for(const name of ['tilelang','triton','pto950']){
 import {HARDWARE as hardware} from './hardware.mjs';
 const inline=x=>JSON.stringify(x).replaceAll('<','\\u003c');
 let html=readFileSync(path(root,'viewer.html'),'utf8').replace('/*__DATA__*/',()=> 'const SAMPLES='+inline(samples)+', HARDWARE='+inline(hardware)+';');
-const inlineModule=file=>readFileSync(path(root,file),'utf8').replaceAll('export ','');
-const model=inlineModule('model.mjs')
-  .replace(/^import\s*\{\s*(?:HARDWARE|validateCorrelation)\s*\}\s*from\s*['"]\.\/(?:hardware|correlation)\.mjs['"];?\s*$/gm,'');
-html=html.replace('/*__MODEL__*/',()=>[inlineModule('time-axis.mjs'),inlineModule('correlation.mjs'),model].join('\n'));
-const replay=readFileSync(path(root,'replay.mjs'),'utf8')
-  .replace(/^import\s*\{\s*replayMemory\s*\}\s*from\s*['"]\.\/model\.mjs['"];?\s*$/m,'');
-const routes=readFileSync(path(root,'routes.mjs'),'utf8');
-html=html.replace('/*__VIEW__*/',()=>[routes,replay].map(source=>source.replaceAll('export ',''))
-  .concat(inlineModule('viewer.js')).join('\n'));
+// Strip only imports supplied earlier in the same classic script.
+function inlineModule(file,dependencies=[]){
+  return readFileSync(path(root,file),'utf8').replace(/^import\s*\{[^}]+\}\s*from\s*['"]\.\/([^'"]+)['"];?\s*$/gm,(statement,dependency)=>{
+    if(!dependencies.includes(dependency))throw Error(file+' requires missing inline dependency '+dependency);
+    return '';
+  }).replace(/^export /gm,'');
+}
+html=html.replace('/*__MODEL__*/',()=>[
+  inlineModule('time-axis.mjs'),
+  inlineModule('correlation.mjs',['time-axis.mjs']),
+  inlineModule('model.mjs',['hardware.mjs','correlation.mjs','time-axis.mjs'])
+].join('\n'));
+html=html.replace('/*__VIEW__*/',()=>[
+  inlineModule('routes.mjs'),
+  inlineModule('replay.mjs',['model.mjs']),
+  inlineModule('viewer.js',['time-axis.mjs'])
+].join('\n'));
 writeFileSync(path(root,'index.html'),html);
 
