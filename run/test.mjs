@@ -125,3 +125,40 @@ test('CLI graph, capture, join, check through separate processes',()=>{
  assert.equal(bad.status,1);assert.match(bad.stderr,/digest mismatch/);
 });
 
+import {timelineView} from './viewer.js';
+import {relativeTimeAxis} from './time-axis.mjs';
+
+test('device focus and filtered views retain the full recording origin',()=>{
+ const sample=result('tilelang'),timeline=sample.timelines.find(t=>t.kind==='msprof');
+ const axis=relativeTimeAxis(timeline.records,timeline.unit);
+ for(const filter of ['', 'add']){
+   const view=timelineView(timeline,axis,sample.links,filter);
+   assert.equal(view.first,4);
+   assert.equal(view.focus.lo,axis.byIndex.get(4).start);
+   assert.equal(view.focus.hi,axis.byIndex.get(4).end);
+   assert.equal(axis.byIndex.get(4).duration,6.180);
+   assert.deepEqual(view.all,{lo:0,hi:36044701.02});
+ }
+});
+
+test('capture-only focus prefers timed activity and metadata remains searchable',()=>{
+ const timeline={id:'sim',kind:'npusim',records:[
+   {index:98,name:'thread_name',raw:{ph:'M'}},
+   {index:2,name:'TICK_START_EVENT',start:0,duration:0},
+   {index:21,name:'untimed'},
+   {index:4,name:'point',start:2,duration:0},
+   {index:32,name:'instruction',start:5,duration:1}
+ ]};
+ const axis=relativeTimeAxis(timeline.records,'µs');
+ const view=timelineView(timeline,axis,[]);
+ assert.deepEqual(view.records.map(r=>r.index),[2,21,4,32]);
+ assert.equal(view.first,32);
+ assert.deepEqual(view.focus,{lo:5,hi:6});
+ assert.deepEqual(view.all,{lo:0,hi:6});
+ for(const [term,index] of [['untimed',21],['thread_name',98]]){
+   const found=timelineView(timeline,axis,[],term);
+   assert.equal(found.first,index);
+   assert.equal(found.focus,null);
+ }
+ assert.equal(timelineView(timeline,axis,[],'missing').records.length,0);
+});

@@ -44,11 +44,11 @@ let html=readFileSync(path(root,'viewer.html'),'utf8').replace('/*__DATA__*/',()
 const inlineModule=file=>readFileSync(path(root,file),'utf8').replaceAll('export ','');
 const model=inlineModule('model.mjs')
   .replace(/^import\s*\{\s*(?:HARDWARE|validateCorrelation)\s*\}\s*from\s*['"]\.\/(?:hardware|correlation)\.mjs['"];?\s*$/gm,'');
-html=html.replace('/*__MODEL__*/',()=>[inlineModule('correlation.mjs'),inlineModule('time-axis.mjs'),model].join('\n'));
+html=html.replace('/*__MODEL__*/',()=>[inlineModule('time-axis.mjs'),inlineModule('correlation.mjs'),model].join('\n'));
 const replay=readFileSync(path(root,'replay.mjs'),'utf8')
   .replace(/^import\s*\{\s*replayMemory\s*\}\s*from\s*['"]\.\/model\.mjs['"];?\s*$/m,'');
 const routes=readFileSync(path(root,'routes.mjs'),'utf8');
 html=html.replace('/*__VIEW__*/',()=>[routes,replay].map(source=>source.replaceAll('export ',''))
-  .concat(readFileSync(path(root,'viewer.js'),'utf8')).join('\n'));
+  .concat(inlineModule('viewer.js')).join('\n'));
 writeFileSync(path(root,'index.html'),html);
 

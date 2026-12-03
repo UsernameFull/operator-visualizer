@@ -1,10 +1,11 @@
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
+import {resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {mkdirSync,readFileSync} from 'node:fs';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_CORE||'playwright-core');
-const dir=fileURLToPath(new URL('.',import.meta.url)),qa=dir+'verification/';
+const dir=fileURLToPath(new URL('.',import.meta.url)),qa=resolve(process.env.OPV_QA_DIR||dir+'verification')+sep;
 mkdirSync(qa,{recursive:true});
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});
 try{
@@ -32,8 +33,8 @@ try{
  assert.match(await page.locator('#location').innerText(),/L61/);
  await page.locator('#open').setInputFiles(dir+'results/pto950-capture.json');
  await page.waitForFunction(()=>document.querySelector('#title').textContent==='独立采集');
- assert.equal(await page.locator('#count').innerText(),'257 条');assert.match(await page.locator('#basis').innerText(),/未映射/);
- await page.locator('#next').click();assert.match(await page.locator('#record').innerText(),/#1 /);
+ assert.equal(await page.locator('#count').innerText(),'168 条');assert.match(await page.locator('#basis').innerText(),/未映射/);
+ await page.locator('#next').click();assert.match(await page.locator('#record').innerText(),/#4 /);
  const bad=JSON.parse(readFileSync(dir+'results/pto950.json'));bad.timelines[1].identity.build='wrong';
  await page.locator('#open').setInputFiles({name:'mismatch.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
  await page.waitForFunction(()=>document.querySelector('#error').textContent.includes('mismatch: build'));
@@ -66,7 +67,7 @@ try{
      if(name.startsWith('pto950'))await page.fill('#filter','RV_VADD');
      for(let i=0;i<(name==='tilelang'?6:1);i++)await page.click('#next');
      const before=await snapshot();
-     await page.locator('#open').setInputFiles(qa+'bad-route.json');
+     await page.locator('#open').setInputFiles(dir+'verification/bad-route.json');
      await page.waitForFunction(()=>document.querySelector('#error').textContent.includes('invalid route at n0.paths.AIV0[0]'));
      assert.deepEqual(await snapshot(),before);
      if(name==='tilelang')assert.match(await page.locator('#buffers').innerText(),/就绪 · L29/);
@@ -78,6 +79,6 @@ try{
  }
  console.log('PASS original QA bad-route: atomic failure and recovery from capture, stage and ready-buffer views at 1440px and 375px');
  assert.deepEqual(errors,[]);
- console.log('PASS file:// Edge · TileLang L26 · 6.180 us kernel · 16 RV_VADD stage links · PTO L61 · standalone 257 records · bad build rejected · export · Triton L73 · 390px viewport');
+ console.log('PASS file:// Edge · TileLang L26 · 6.180 us kernel · 16 RV_VADD stage links · PTO L61 · standalone 168 steps from 257 raw records · bad build rejected · export · Triton L73 · 390px viewport');
 }finally{await browser.close()}
 
