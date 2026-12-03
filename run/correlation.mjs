@@ -16,6 +16,26 @@ export function instructionPC(value) {
   return pc <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(pc) : pc.toString();
 }
 
+export function validateRecordPC(timeline, record, sourceToken) {
+  const pc = record.raw?.args?.pc;
+  if (timeline.kind !== 'npusim' || typeof pc !== 'number') return;
+  const message = timeline.id + '[' + record.index +
+    '] unsafe numeric PC; rebuild from the exact source with the PC as an exact integer string';
+  requireEvidence(captureId(pc), message);
+  if (sourceToken === undefined) return;
+
+  // A fractional token can round to a safe-looking integer during JSON parsing.
+  let decimal;
+  try {
+    decimal = clockDecimal(sourceToken);
+  } catch {
+    throw Error(message);
+  }
+  const {coefficient, exponent} = decimal;
+  requireEvidence(coefficient * 10n ** BigInt(Math.max(0, exponent)) ===
+    BigInt(pc) * 10n ** BigInt(Math.max(0, -exponent)), message);
+}
+
 function uniqueTick(value, frequency) {
   const time = clockDecimal(value);
   if (time.coefficient < 0n) return null;

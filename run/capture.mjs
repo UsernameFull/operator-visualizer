@@ -1,7 +1,7 @@
 import {empty,validate} from './model.mjs';
 import {sha} from './hivm.mjs';
-import {instructionPC, npusimInstructionKey} from './correlation.mjs';
-import {clockDecimal, validateRecordTime} from './time-axis.mjs';
+import {instructionPC, npusimInstructionKey, validateRecordPC} from './correlation.mjs';
+import {validateRecordTime} from './time-axis.mjs';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
@@ -147,18 +147,7 @@ export function capture(bytes,meta,configPath){
       lane:names.get(r.pid)??String(r.pid),core:core??null,level:r.ph==='X'?'instruction':'record',raw:r}));
     for (const record of t.records) {
       validateRecordTime(t, record);
-      const pc = record.raw.args?.pc;
-      if (typeof pc === 'number') {
-        // Even a fractional JSON token can round to a safe-looking integer.
-        const token = exact[record.index].args.pc;
-        let integer = false;
-        if (instructionPC(pc) != null) {
-          const {coefficient, exponent} = clockDecimal(token);
-          integer = coefficient * 10n ** BigInt(Math.max(0, exponent)) ===
-            BigInt(pc) * 10n ** BigInt(Math.max(0, -exponent));
-        }
-        if (!integer) throw Error(t.id + '[' + record.index + '] unsafe numeric PC; supply an exact integer string');
-      }
+      validateRecordPC(t, record, exact[record.index].args?.pc);
     }
     attachSimulatorLaunches(t, meta.binding, binding, core, instructions);
   }else if(kind==='msprof'){
