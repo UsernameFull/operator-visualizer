@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
@@ -7,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {capture} from './capture.mjs';
 import {correlateRecord, validateCorrelation} from './correlation.mjs';
 import {sha} from './hivm.mjs';
-import {relativeTimeAxis} from './time-axis.mjs';
+import {captureRecordRole, relativeTimeAxis, validateRecordTime} from './time-axis.mjs';
 
 const fixture = path => fileURLToPath(new URL(path, import.meta.url));
 const read = path => readFileSync(fixture(path));
@@ -31,7 +32,8 @@ function profilerFixture(t) {
     [6, 47, 0, '1796298079625895.970'],
   ];
   const bytes = Buffer.from([header, ...coordinates.map(([device, stream, task, start]) =>
-    [device, 'add', 'AI_VECTOR_CORE', stream, task, '6.180', start + '\t', start + '\t'].join(','))].join('\r\n'));
+    [device, 'add', 'AI_VECTOR_CORE', stream, task, '6.180', start + '\t',
+      (start === originalStart ? '1796298079625895.970' : '1796298079625902.150') + '\t'].join(','))].join('\r\n'));
   const summary = Buffer.from([summaryHeader, '6,add,47,0,6.180,' + originalStart + '\t'].join('\n'));
   writeFileSync(join(dir, 'op_summary.csv'), summary);
   const identity = {build: build.sha256, target: 'Ascend910B3', launch: 'add/stream47/task0'};
@@ -51,7 +53,7 @@ test('msprof attaches only the selected, summary-backed occurrence of the same k
   assert.equal(bound.launch.task, 0);
   assert.equal(bound.launch.device, 6);
   assert.equal(bound.launch.session, 'PROF-synthetic');
-  assert.equal(others.at(-1).raw['task_stop(us)'], '1796298079625895.970\t');
+  assert.equal(others.at(-1).raw['task_stop(us)'], '1796298079625902.150\t');
   const link = correlateRecord(graph, timeline, bound, actualKernel);
   assert.deepEqual(link, {...actualKernel, timeline: 'profile', index: 0});
   for (const row of others) {
@@ -138,6 +140,11 @@ test('NPUSim verifies DB kernel, launch, core and original instruction before as
   assert.equal(record.launch.core, 0);
   assert.deepEqual(record.raw, JSON.parse(bytes).traceEvents[record.index]);
   assert.equal(correlateRecord(graph, timeline, timeline.records[0], simStage), null);
+  assert.deepEqual(timeline.records.map(r => r.index), JSON.parse(bytes).traceEvents.map((_, i) => i));
+  assert.equal(timeline.records.filter(r => captureRecordRole(timeline, r) === 'metadata').length, 89);
+  assert.equal(captureRecordRole(timeline, timeline.records[58]), 'control');
+  assert.equal(captureRecordRole(timeline, record), 'activity');
+  assert.throws(() => validateCorrelation(graph, timeline, record, {...link, level: 'kernel', stage: undefined}), /granularity/);
   assert.throws(() => validateCorrelation({...graph, name: 'TADD_f32_32x32'}, timeline, record, link), /kernel mismatch/);
   assert.throws(() => validateCorrelation(graph, timeline, {...record, core: 1}, link), /launch or core/);
   assert.throws(() => validateCorrelation(graph, timeline, {...record, raw: {...record.raw, launch_id: 1}}, link), /raw launch/);
@@ -147,6 +154,59 @@ test('NPUSim verifies DB kernel, launch, core and original instruction before as
   const wrongLaunch = capture(bytes, {...meta, binding: {...meta.binding, launches: [{launchId: 1, core: 0}]}}, path).timelines[0];
   assert.equal(wrongLaunch.launchBinding, undefined);
   assert.deepEqual(wrongLaunch.records[record.index].raw, record.raw);
+});
+
+test('all clock projections have located errors and CSV stop equals exact start plus duration', () => {
+  const timeline = readJSON('results/tilelang-capture.json').timelines[0], row = timeline.records[4];
+  assert.equal(captureRecordRole(timeline, timeline.records[0]), 'control');
+  assert.equal(captureRecordRole(timeline, timeline.records[5]), 'control');
+  const legacy = {...row, start: Number(row.start), startExact: row.start + '0'};
+  validateRecordTime(timeline, legacy);
+  assert.equal(relativeTimeAxis([legacy], 'us').byIndex.get(4).end, 6.18);
+  for (const change of [
+    ...['', ' ', '0x1', '1.0junk', '1e309', '1e-400', NaN, Infinity].map(start => ({start})),
+    {startExact: '1796298079625889.791'}, {durationExact: ' '}, {duration: '-0.1'},
+    {raw: {...row.raw, 'task_stop(us)': '1796298079625895.971'}},
+    {start: null}, {raw: {...row.raw, 'task_time(us)': ''}},
+  ]) assert.throws(() => validateRecordTime(timeline, {...row, ...change}), /msprof-6\[4\] record clock/);
+  assert.throws(() => validateRecordTime({id: 'p', kind: 'program'}, {index: 5, durationExact: 'bad'}), /p\[5\]/);
+});
+
+test('only unique DB and trace observations bind at the printed precision, with lossless DB PCs', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'run-ticks-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  writeFileSync(join(dir, build.file), 'built object');
+  const db = join(dir, 'ticks.db');
+  execFileSync(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['-c', [
+    'import sqlite3, sys',
+    'db = sqlite3.connect(sys.argv[1])',
+    'db.execute("create table KernelInfo(KernelInfoAttr,KernelInfoVal)")',
+    'db.executemany("insert into KernelInfo values (?,?)", [("name","L"),("launch_id",0),("frequency_ghz",1.65)])',
+    'db.execute("create table ExecutedInstructions(ExecInstrCoreId,ExecInstrId,ExecInstrName,SourceInstrAddr,ExecInstrTickStart,ExecInstrTickEnd)")',
+    'db.executemany("insert into ExecutedInstructions values (?,?,?,?,?,?)", [(0,1,"L",2**53+1,3825,4304),(0,2,"L","0xffffffffffffffff",3825,4304),(0,3,"D",1,3825,4304),(0,4,"D",1,3825,4304)])',
+    'db.commit()',
+  ].join('\n'), db]);
+  const identity = {build: build.sha256, launch: 'L/0', target: 'Ascend950'};
+  const database = {file: 'ticks.db', sha256: sha(readFileSync(db))};
+  function ingest(events) {
+    const bytes = Buffer.from(JSON.stringify({traceEvents: events}));
+    const meta = {id: 'sim', core: 0, kind: 'npusim', hardware: 'ascend-950', sha256: sha(bytes), identity, database};
+    meta.binding = {session: 'sim-test', captureDigest: meta.sha256, target: identity.target, entry: 'L', build,
+      launches: [{launchId: 0, core: 0}]};
+    return capture(bytes, meta, join(dir, 'capture.json')).timelines[0].records;
+  }
+  const row = {name: 'L', ph: 'X', pid: 0, ts: '2.31818', dur: '0.29030', args: {pc: '0x20000000000001'}};
+  const differentPC = pc => ({...row, args: {pc}});
+  const rows = ingest([row, differentPC('18446744073709551615'), differentPC('9007199254740992'),
+    {...row, ts: '2.31879'}, {...row, ts: '2.31819'}, {...row, ts: '2.32'},
+    {...row, ts: '2.318180000'}, {...row, name: 'D', args: {pc: 1}}]);
+  assert.deepEqual(rows.map(r => r.launch?.instructionId), ['1', '2', undefined, undefined, undefined, undefined, undefined, undefined]);
+  assert.equal(rows[0].launch.instructionKey, '["L","9007199254740993",3825,479]');
+  assert.deepEqual(ingest([row, row]).map(r => r.launch), [undefined, undefined]);
+  assert.throws(() => ingest([differentPC(2 ** 53)]), /sim\[0\] unsafe numeric PC/);
+  const rounded = Buffer.from('{"traceEvents":[{"name":"L","ph":"X","args":{"pc":1.00000000000000001}}]}');
+  assert.throws(() => capture(rounded, {id: 'sim', kind: 'npusim', hardware: 'ascend-950', sha256: sha(rounded)}),
+    /sim\[0\] unsafe numeric PC/);
 });
 
 test('relative clocks subtract exact decimal origins before plot conversion and keep stable indices', () => {

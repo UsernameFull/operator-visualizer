@@ -1,3 +1,5 @@
+import {captureRecordRole, clockDecimal, validateRecordTime} from './time-axis.mjs';
+
 function requireEvidence(condition, message) {
   if (!condition) throw Error(message);
 }
@@ -6,16 +8,50 @@ const evidenceText = value => typeof value === 'string' && value.trim().length >
 const evidenceDigest = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 const captureId = value => Number.isSafeInteger(value) && value >= 0;
 
-/** ProfRunner exports DB instruction ticks as Chrome trace microseconds. */
-export function npusimInstructionKey(raw, frequencyGHz) {
-  if (raw?.ph !== 'X' || typeof raw.name !== 'string' || !/^0x[0-9a-f]+$/i.test(raw.args?.pc ?? '') ||
-      !Number.isFinite(frequencyGHz) || frequencyGHz <= 0) return null;
-  const micros = [raw.ts, raw.dur];
-  if (!micros.every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0)) return null;
-  const ticks = micros.map(value => value * frequencyGHz * 1000);
-  const [tick, durationTicks] = ticks.map(Math.round);
-  const pc = Number(raw.args.pc);
-  if (![pc, tick, durationTicks].every(captureId) || ticks.some(value => Math.abs(value - Math.round(value)) > 1e-5)) return null;
+export function instructionPC(value) {
+  if (typeof value === 'number') return captureId(value) ? value : null;
+  if (typeof value !== 'string' || !/^(?:0x[0-9a-f]+|[0-9]+)$/i.test(value)) return null;
+  const pc = BigInt(value);
+  if (pc > 0xffffffffffffffffn) return null;
+  return pc <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(pc) : pc.toString();
+}
+
+function uniqueTick(value, frequency) {
+  const time = clockDecimal(value);
+  if (time.coefficient < 0n) return null;
+  // Chrome trace timestamps are in us even when displayTimeUnit is ns.
+  // One unit of the last printed digit spans numerator / denominator DB ticks.
+  const exponent = time.exponent + frequency.exponent + 3;
+  const numerator = frequency.coefficient * 10n ** BigInt(Math.max(0, exponent));
+  const denominator = 10n ** BigInt(Math.max(0, -exponent));
+  const center = time.coefficient * numerator;
+  const nearest = (2n * center + denominator) / (2n * denominator);
+  const tick = Number(nearest);
+  if (!captureId(tick)) return null;
+  const delta = center - nearest * denominator;
+  const distance = delta < 0n ? -delta : delta;
+  if (2n * (denominator - distance) <= numerator) return null;
+  if (distance === 0n || (typeof value === 'string' && 2n * distance < numerator)) return tick;
+  // The archived ProfRunner serializes tick * (1 / ticksPerUs) as binary64.
+  // Match its printed decimal exactly, including equivalent trailing-zero forms.
+  const period = 1 / (Number(frequency.source) * 1000);
+  const printed = tick * period;
+  if (!Number.isFinite(printed) || (tick + 1) * period === printed ||
+      (tick > 0 && (tick - 1) * period === printed)) return null;
+  const projection = clockDecimal(printed);
+  const power = Math.min(time.exponent, projection.exponent);
+  return time.coefficient * 10n ** BigInt(time.exponent - power) ===
+    projection.coefficient * 10n ** BigInt(projection.exponent - power) ? tick : null;
+}
+
+export function npusimInstructionKey(raw, frequencyGHz, start = raw?.ts, duration = raw?.dur) {
+  if (raw?.ph !== 'X' || raw.name === 'TICK_START_EVENT' || typeof raw.name !== 'string' ||
+      !Number.isFinite(frequencyGHz) || frequencyGHz <= 0 || start == null || duration == null) return null;
+  const pc = instructionPC(raw.args?.pc);
+  if (pc == null) return null;
+  const frequency = clockDecimal(frequencyGHz);
+  const tick = uniqueTick(start, frequency), durationTicks = uniqueTick(duration, frequency);
+  if (tick == null || durationTicks == null) return null;
   return JSON.stringify([raw.name, pc, tick, durationTicks]);
 }
 
@@ -39,6 +75,8 @@ export function validateCorrelation(graph, timeline, record, link) {
   requireEvidence(evidenceText(binding.entry) && binding.entry === graph.name, 'kernel mismatch: launch entry');
 
   const raw = record.raw;
+  validateRecordTime(timeline, record);
+  requireEvidence(captureRecordRole(timeline, record) === 'activity', 'invalid capture event role');
   if (timeline.kind === 'msprof') {
     requireEvidence(raw?.kernel_name === binding.entry && record.name === binding.entry && record.level === 'kernel',
       'kernel mismatch: profiler record');
@@ -51,8 +89,7 @@ export function validateCorrelation(graph, timeline, record, link) {
         'profiler launch mismatch: ' + key);
     }
     requireEvidence(String(record.device) === String(launch.device) && raw['task_start(us)']?.trim?.() === launch.start &&
-      raw['task_time(us)']?.trim?.() === launch.duration && record.start === launch.start && record.duration === launch.duration &&
-      (record.startExact ?? record.start) === launch.start && (record.durationExact ?? record.duration) === launch.duration,
+      raw['task_time(us)']?.trim?.() === launch.duration,
       'profiler launch mismatch: record clock or device');
     requireEvidence(link.level === 'kernel' && link.node === undefined && link.stage === undefined, 'invalid profiler evidence granularity');
   } else if (timeline.kind === 'npusim') {
@@ -71,15 +108,15 @@ export function validateCorrelation(graph, timeline, record, link) {
       requireEvidence((point?.launch_id == null || point.launch_id === launch.launchId) &&
         (point?.core_id == null || point.core_id === launch.core), 'NPUSim launch mismatch: raw launch or core');
     }
-    const key = npusimInstructionKey(raw, kernel.frequencyGHz);
+    const key = npusimInstructionKey(raw, kernel.frequencyGHz, record.startExact, record.durationExact);
     const instruction = binding.instructionsByIndex?.[record.index];
     requireEvidence(key && launch.instructionKey === key && instruction?.instructionKey === key &&
       evidenceText(launch.instructionId) && instruction.instructionId === launch.instructionId &&
       instruction.start === record.startExact && instruction.duration === record.durationExact &&
       record.name === raw.name && record.start === raw.ts && record.duration === raw.dur && record.level === 'instruction',
       'missing NPUSim instruction evidence');
-    requireEvidence(link.node === undefined && ((link.level === 'kernel' && link.stage === undefined) ||
-      (link.level === 'stage' && evidenceText(link.stage) && graph.nodes?.some(node => node.stage === link.stage))),
+    requireEvidence(link.node === undefined && link.level === 'stage' &&
+      evidenceText(link.stage) && graph.nodes?.some(node => node.stage === link.stage),
       'invalid NPUSim evidence granularity');
   } else {
     throw Error('unknown external timeline: ' + timeline.kind);
