@@ -8,13 +8,15 @@ From the engine root, use the runner in the active Skill directory. With a separ
 $skill = "skills/operator-visualizer/engine.mjs"
 node $skill version
 node $skill graph --adapter pto-stage --in run/evidence/pto950/tadd.pto --config run/evidence/pto950/graph.json --out graph.json
-node $skill capture --in run/evidence/pto950/trace_core0.json --config run/evidence/pto950/capture.json --out capture.json
+node $skill capture --in run/evidence/pto950/trace_core0.json --config run/results/pto950-capture-config.json --out capture.json
 node $skill join --base graph.json --in capture.json --map run/evidence/pto950/links.json --out result.json
 node $skill check --in result.json
 Start-Process (Resolve-Path run/index.html)
 ~~~
 
-Open result.json in the viewer. For another IR frontend or a CSV capture see run/README.md. For existing DSL v3 files install the Observable dependencies, then run the legacy commands from the engine root.
+Open result.json in the viewer. The capture configuration above supplies binding evidence for 19 stage links across 257 raw records. To inspect the trace independently, run the same capture command with `--config run/evidence/pto950/capture.json` and open its output in the viewer. Joining that capture keeps all 257 records as a standalone timeline with zero stage links.
+
+For another IR frontend or a CSV capture see run/README.md. For existing DSL v3 files install the Observable dependencies, then run the legacy commands from the engine root.
 
 ~~~sh
 npm --prefix observable ci
