@@ -14,13 +14,22 @@ function csvRows(input){
   if(value||row.length)rows.push([...row,value.trimEnd()]);
   return rows;
 }
-export function capture(bytes,meta){
+import {spawnSync} from 'node:child_process';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+export function capture(bytes,meta,configPath){
   const {kind,identity,hardware,id,core}=meta;
   if(sha(bytes)!==meta.sha256)throw Error('capture SHA-256 mismatch');
   const run=empty(hardware),t={id,kind,identity,unit:'us',sourceDigest:meta.sha256,records:[]};
   if(kind==='npusim'){
     const raw=JSON.parse(bytes);const names=new Map();
     for(const r of raw.traceEvents)if(r.ph==='M' && r.name==='process_name')names.set(r.pid,r.args.name);
+    if(meta.database && configPath){
+      const path=resolve(dirname(configPath),meta.database.file);
+      const proc=spawnSync(process.env.PYTHON || (process.platform==='win32'?'python':'python3'),[fileURLToPath(new URL('./kernel-info.py',import.meta.url)),path,meta.database.sha256],{encoding:'utf8'});
+      if(proc.status!==0)throw Error(proc.error?.message||proc.stderr);
+      t.kernelEvidence={...JSON.parse(proc.stdout),traceDigest:t.sourceDigest};
+    }
     t.displayTimeUnit=raw.displayTimeUnit;
     t.records=raw.traceEvents.map((r,index)=>({index,name:r.name,start:r.ts??null,duration:r.dur??null,lane:names.get(r.pid)??String(r.pid),core:core??null,level:r.ph==='X'?'instruction':'record',raw:r}));
   }else if(kind==='msprof'){

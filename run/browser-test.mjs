@@ -9,9 +9,13 @@ mkdirSync(qa,{recursive:true});
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1440,height:960},deviceScaleFactor:1});
+ await page.context().setOffline(true);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(new URL('./index.html',import.meta.url).href);
  assert.equal(await page.locator('#title').innerText(),'add');
+ for(let step=0;step<6;step++)await page.click('#next');
+ assert.match(await page.locator('#buffers').innerText(),/C@n4\s+就绪 · L29\s+A@n0/);
+ await page.screenshot({path:qa+'tilelang-ready.png',fullPage:true});
  await page.locator('#filter').fill('vadd');
  assert.match(await page.locator('#location').innerText(),/L26/);
  await page.screenshot({path:qa+'tilelang.png',fullPage:true});
@@ -33,6 +37,13 @@ try{
  const bad=JSON.parse(readFileSync(dir+'results/pto950.json'));bad.timelines[1].identity.build='wrong';
  await page.locator('#open').setInputFiles({name:'mismatch.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
  await page.waitForFunction(()=>document.querySelector('#error').textContent.includes('mismatch: build'));
+ assert.equal(await page.locator('#title').innerText(),'独立采集');
+ const forged=JSON.parse(readFileSync(dir+'results/pto950.json'));
+ const {lower}=await import('./cli.mjs');
+ const cfg=JSON.parse(readFileSync(dir+'evidence/pto950/graph.json'));
+ forged.graph=lower('pto-stage',dir+'evidence/pto950/tadd.pto',{...cfg,entry:'TADD_f32_32x32'}).graph;
+ await page.locator('#open').setInputFiles({name:'wrong-entry.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(forged))});
+ await page.waitForFunction(()=>document.querySelector('#error').textContent.includes('kernel mismatch'));
  assert.equal(await page.locator('#title').innerText(),'独立采集');
  const download=page.waitForEvent('download');await page.click('#save');assert.equal((await download).suggestedFilename(),'capture.json');
  await page.selectOption('#sample','triton');await page.locator('#filter').fill('vadd');

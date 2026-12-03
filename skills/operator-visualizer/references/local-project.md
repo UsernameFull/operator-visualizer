@@ -1,32 +1,25 @@
-# Local project setup
+# Engine and local commands
 
-Use Git, Node.js 24 LTS, npm, and a browser. Get the pinned engine in a separate directory where the user permits local tooling. The following commands work from the parent of that directory. Reuse an existing engine checkout after verifying its commit and dependencies.
+For a local candidate, clone the supplied bundle with git clone -b feat/run-visualizer PATH-TO-BUNDLE opv-engine. Use the Skill under that checkout, or install its skills/operator-visualizer directory into a separate skills root. A published installation must obtain the engine and Skill from the same published tag or commit of UsernameFull/operator-visualizer. This candidate is distributed locally. Public main currently supplies the legacy workflow.
 
-```sh
-git init opv-engine
-git -C opv-engine fetch --depth=1 https://github.com/UsernameFull/operator-visualizer.git 21c43b4571f945363651720443d1f627eb6af848
-git -C opv-engine checkout --detach FETCH_HEAD
-git -C opv-engine rev-parse HEAD
-npm --prefix opv-engine/observable ci
-```
+From the engine root, use the runner in the active Skill directory. With a separate installation set OPV_ENGINE to the absolute engine checkout path. The runner checks its own committed contents and the installed Skill against that checkout, reports the effective Git revision, and supports Node 18+. Python 3 with sqlite3 is used for the optional NPUSim database evidence.
 
-The reported commit must be `21c43b4571f945363651720443d1f627eb6af848`. Observable Framework is locked to 1.13.4. Git and the dependency registries may be accessed during engine setup and build. The generated preview uses local assets.
+~~~powershell
+$skill = "skills/operator-visualizer/engine.mjs"
+node $skill version
+node $skill graph --adapter pto-stage --in run/evidence/pto950/tadd.pto --config run/evidence/pto950/graph.json --out graph.json
+node $skill capture --in run/evidence/pto950/trace_core0.json --config run/evidence/pto950/capture.json --out capture.json
+node $skill join --base graph.json --in capture.json --map run/evidence/pto950/links.json --out result.json
+node $skill check --in result.json
+Start-Process (Resolve-Path run/index.html)
+~~~
 
-## Validate, build, and open
+Open result.json in the viewer. For another IR frontend or a CSV capture see run/README.md. For existing DSL v3 files install the Observable dependencies, then run the legacy commands from the engine root.
 
-Save Execution DSL v3 files in the user's model directory. In this example, `operator-model/relu32-a3.json` contains `"hardware": "ascend-a3"`. The engine reads `hardware/ascend-a3.json` from its own checkout. Run these commands from the parent of both directories or use quoted absolute paths.
+~~~sh
+npm --prefix observable ci
+node scripts/operator-project.mjs check path/to/execution.json
+node scripts/operator-project.mjs preview path/to/execution.json
+~~~
 
-```sh
-node opv-engine/scripts/operator-project.mjs check operator-model/relu32-a3.json
-node opv-engine/scripts/operator-project.mjs preview operator-model/relu32-a3.json
-```
-
-Pass additional execution files in stage order to validate and preview one workflow. All stages use the same built-in chip and declare their off-chip boundaries in the execution JSON. [Modeling stage boundaries](modeling.md)
-
-```sh
-node opv-engine/scripts/operator-project.mjs preview operator-model/relu-stage.json operator-model/scale-stage.json
-```
-
-Run the preview in a persistent terminal. It validates, builds, and serves the result. Open its printed `http://127.0.0.1:<port>/` URL through the available browser tool or system URL opener. To specify a port, add `--port 43125`. Windows PowerShell can open that URL with `Start-Process 'http://127.0.0.1:43125/'`. The loopback URL works while the preview process is running.
-
-Use `build` with the same execution file arguments for static output alone. Both commands default to `operator-view` beside the first execution JSON. For a new build or preview when the directory already exists, use `--out operator-view-2`. The static output includes the execution JSON, the selected built-in hardware document, UI assets, and third-party notices. It shows evidence labels and relative file references. Source-file contents stay in the user's workspace.
+The legacy preview command prints its loopback URL. Multiple v3 inputs are accepted in stage order.

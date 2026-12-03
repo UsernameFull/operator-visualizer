@@ -13,9 +13,17 @@ export function validate(run){
   if(graph){
     check(text(graph.source)&&text(graph.name)&&Array.isArray(graph.nodes),'invalid graph');
     compatible(graph.identity,graph.identity);
-    const lines=graph.source.split('\n').length;
+    const source=graph.source.split('\n'),lines=source.length;
+    const owners=[];
+    let symbol;
+    for(const line of source){
+      const match=line.match(/^\s*func\.func\s+@([\w.$-]+)\s*\(/);
+      if(match)symbol=match[1];
+      owners.push(symbol);
+    }
     for(const n of graph.nodes){
       check(text(n.id)&&!nodes.has(n.id)&&text(n.stage)&&Number.isInteger(n.line)&&n.line>0&&n.line<=lines,'invalid node/source anchor');
+      if(['hivm','pto-stage'].includes(graph.adapter))check(owners[n.line-1]===graph.name,'kernel mismatch: source anchor '+n.line);
       check(Array.isArray(n.after)&&n.after.every(id=>nodes.has(id)),'invalid dependency: '+n.id);
       for(const list of [n.reads,n.writes]){
         check(Array.isArray(list),'missing memory accesses');
@@ -39,6 +47,17 @@ export function validate(run){
     const target=timelines.get(l.timeline),r=target?.records.get(l.index);
     check(graph && r,'missing link endpoint');
     compatible(graph.identity,target.t.identity);
+    if(target.t.kind!=='program'){
+      let symbol;
+      if(target.t.kind==='msprof')symbol=r.raw?.kernel_name;
+      if(target.t.kind==='npusim'){
+        const e=target.t.kernelEvidence;
+        check(e?.field==='KernelInfo.name' && /^[0-9a-f]{64}$/.test(e.databaseDigest) && e.traceDigest===target.t.sourceDigest,'missing trace-bound kernel evidence');
+        symbol=e.kernel;
+        for(const name of [r.raw?.kernel_name,r.raw?.args?.kernel_name])if(name!=null)check(name===symbol,'kernel mismatch: trace record');
+      }
+      check(symbol===graph.name,'kernel mismatch: captured '+symbol+', graph '+graph.name);
+    }
     check(text(l.basis),'missing link evidence');
     if(l.level==='event')check(target.t.kind==='program' && nodes.has(l.node),'unproven event mapping');
     else if(l.level==='stage') check([...nodes.values()].some(n=>n.stage===l.stage),'unknown linked stage');

@@ -7,12 +7,16 @@ import {capture} from './capture.mjs';
 import {program,join,validate} from './model.mjs';
 
 import {pto} from './pto.mjs';
+import {vectorRoutes} from './routes.mjs';
 export const frontends=new Map([['hivm',hivm],['pto-stage',pto]]);
 export function lower(adapter,path,options){
   const impl=frontends.get(adapter);if(!impl)throw Error('unknown frontend '+adapter);
   const bytes=readFileSync(path);
   if(options.sourceDigest && options.sourceDigest!==sha(bytes))throw Error('graph source SHA-256 mismatch');
   const graph={...impl({bytes,path,options}),adapter,sourceFile:basename(path),sourceDigest:sha(bytes),identity:options.identity};
+  if(!/^ascend-(a3|950)$/.test(options.hardware))throw Error('unsupported hardware for Ascend adapter');
+  const hw=JSON.parse(readFileSync(new URL('../hardware/'+options.hardware+'.json',import.meta.url),'utf8'));
+  for(const node of graph.nodes)node.paths=vectorRoutes(node.stage,hw);
   return program(graph,options.hardware);
 }
 export function associate(base,imported,manifest){
@@ -36,7 +40,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     const {values:v}=parseArgs({args,options:Object.fromEntries(['in','out','config','opt','adapter','base','map'].map(k=>[k,{type:'string'}]))});
     let result;
     if(cmd==='graph')result=lower(v.adapter,v.in,{...json(v.config),opt:v.opt});
-    else if(cmd==='capture')result=capture(readFileSync(v.in),json(v.config));
+    else if(cmd==='capture')result=capture(readFileSync(v.in),json(v.config),v.config);
     else if(cmd==='join')result=associate(validate(json(v.base)),validate(json(v.in)),v.map?json(v.map):null);
     else if(cmd==='check')result=validate(json(v.in));
     else throw Error('graph --adapter NAME --in IR --config JSON [--opt PATH] | capture --in FILE --config JSON | join --base RUN --in CAPTURE [--map JSON] | check --in RUN');

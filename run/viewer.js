@@ -3,16 +3,15 @@ let run,timeline,filtered=[],cursor=0;
 const labels={program:'程序顺序 · step',npusim:'NPUSim · µs',msprof:'910B3 实机 · µs'};
 function element(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
 function svg(tag,attrs,text){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text)e.textContent=text;$('chip').append(e);return e}
-function chip(stage,lane){
+function chip(paths){
  const h=HARDWARE[run.hardware],v=h?.views?.cv;$('chip').replaceChildren();if(!v)return;
  const boxes={...v.memories,...v.resources},all=[...v.groups,...Object.values(boxes)];
  const w=Math.max(...all.map(b=>b.x+b.w))+30,height=Math.max(...all.map(b=>b.y+b.h))+25;
  $('chip').setAttribute('viewBox','0 0 '+w+' '+height);
  for(const b of v.groups){svg('rect',{x:b.x,y:b.y,width:b.w,height:b.h,fill:b.color,rx:9});svg('text',{x:b.x+12,y:b.y+32},b.label)}
- const side=lane?.startsWith('AIV1')?1:0,ub='ub'+side,vec='aiv'+side;
- const active=stage==='load'?['gm',ub]:stage==='store'?[ub,'gm']:['vadd','vbrc'].includes(stage)?[ub,vec]:[];
+ const active=paths.flatMap(p=>[p.from,p.to,p.resource]);
  for(const l of v.links){
-   const on=active[0]===l.from && active[1]===l.to;
+   const on=paths.some(p=>p.from===l.from && p.to===l.to && p.resource===l.resource);
    svg('polyline',{points:l.points.map(p=>p.join(',')).join(' '),fill:'none',stroke:on?'#007255':'#839493','stroke-width':on?9:3,'stroke-dasharray':on?'':'8 5'});
    if(l.at)svg('text',{x:l.at[0],y:l.at[1]-4,'text-anchor':'middle',style:'font-size:16px'},l.label||'');
  }
@@ -83,7 +82,23 @@ function show(){
      $('source').append(b);
    }
  }
- chip(n?.stage||link?.stage,r?.lane);plot();
+ const side=r?.lane?.startsWith('AIV1')?'AIV1':'AIV0';
+ const sites=n?[n]:candidates;
+ chip(sites.flatMap(site=>site.paths?.[side]||[]));plot();
+ const pane=$('buffers');pane.replaceChildren();
+ if(timeline?.kind!=='program'||!n||graph.adapter!=='hivm'){
+   pane.textContent='缓冲区状态不可确定：当前记录缺少物理字节范围或写入完成点。';
+ }else{
+   const state=bufferState(graph,n),table=element('table',''),head=element('tr','');
+   for(const label of ['缓冲区 · 字节','当前版本','写入状态','覆盖前版本'])head.append(element('th',label));
+   table.append(head);
+   for(const s of state){
+     const row=element('tr','');
+     for(const value of [s.base+' ['+s.start+', '+s.end+')',s.value+'@'+s.writer,s.readyLine?'就绪 · L'+s.readyLine:'写入中 · L'+s.line,s.previous.join(', ')||'·'])row.append(element('td',value));
+     table.append(row);
+   }
+   pane.append(table);
+ }
 }
 $('timeline').onchange=selectTimeline;$('filter').oninput=filterRecords;$('seek').oninput=()=>{cursor=Number($('seek').value);show()};
 $('back').onclick=()=>{if(cursor>0){cursor--;show()}};$('next').onclick=()=>{if(cursor+1<filtered.length){cursor++;show()}};

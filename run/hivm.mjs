@@ -82,7 +82,11 @@ export function hivm({bytes,path,options}) {
         }
         written.set(w.base,[...next,{start:w.start,end,id}]);
       }
-      const node={id,stage,block,tile,line:n.loc[0],column:n.loc[1],reads,writes,after:[...pred],...additional};
+      const node={id,stage,block,tile,line:n.loc[0],column:n.loc[1],pipe,reads,writes,after:[...pred],...additional};
+      if(writes.length){
+        const roles={'%arg3':'A','%arg4':'B','%arg5':'C'};
+        node.value=stage==='load'?roles[reads[0].base]||reads[0].base:stage==='vadd'?'C':stage==='store'?roles[writes[0].base]||writes[0].base:'padding';
+      }
       nodes.push(node); if(pipe)pipes.set(pipe,id); return node;
     }
     if(op==='arith.constant') value=Number(field(/value = ([-+.\deE]+)/));

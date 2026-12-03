@@ -18,8 +18,10 @@ for(const name of ['tilelang','triton','pto950']){
     const dir=sim?folder:path(evidence,'profiler');
     const raw=readFileSync(path(dir,sim?'trace_core0.json':readdirSync(dir).find(n=>n.startsWith('task_time'))));
     const meta={id:sim?'npusim-0':'msprof-6',kind:sim?'npusim':'msprof',identity,hardware:options.hardware,sha256:sha(raw),...(sim&&{core:0})};
-    save(path(dir,'capture.json'),meta);
-    const imported=capture(raw,meta);
+    if(sim)meta.database={file:'0000_TADD_f32_16x64.db',sha256:'64fab467487892d7e12c7704e33e9ed1a8523149813491ad6b09a8cc02e9ff55'};
+    const config=path(dir,'capture.json');
+    save(config,meta);
+    const imported=capture(raw,meta,config);
     save(path(results,name+'-capture.json'),imported);
     const rules=sim?[{where:{name:'RV_VADD'},level:'stage',stage:'vadd',basis:'PTO tadd and recorded RV_VADD in the same kernel launch; stage evidence.'},
       ...['AIV0','AIV1'].flatMap(core=>['MTE2','MTE3'].map(pipe=>({where:{name:'MOV_SRC_TO_DST_ALIGNv2',lane:core+'_'+pipe+' ('+pipe.toLowerCase()+'_instr)'},stage:pipe==='MTE2'?'load':'store',level:'stage',basis:'Copy opcode and '+pipe+' lane; matching device section and directional transfer.'})))]:[{where:{index:4,name:'add',level:'kernel'},level:'kernel',basis:'Same compiled object and collection, device 6 stream 47 task 0, 16 blocks, op_summary row 0.'}];
@@ -33,6 +35,6 @@ for(const file of readdirSync(path(root,'../hardware')).filter(f=>f.endsWith('.j
 const inline=x=>JSON.stringify(x).replaceAll('<','\\u003c');
 let html=readFileSync(path(root,'viewer.html'),'utf8').replace('/*__DATA__*/',()=> 'const SAMPLES='+inline(samples)+', HARDWARE='+inline(hardware)+';');
 html=html.replace('/*__MODEL__*/',()=>readFileSync(path(root,'model.mjs'),'utf8').replaceAll('export ',''));
-html=html.replace('/*__VIEW__*/',()=>readFileSync(path(root,'viewer.js'),'utf8'));
+html=html.replace('/*__VIEW__*/',()=>readFileSync(path(root,'replay.mjs'),'utf8').replaceAll('export ','')+'\n'+readFileSync(path(root,'viewer.js'),'utf8'));
 writeFileSync(path(root,'index.html'),html);
 

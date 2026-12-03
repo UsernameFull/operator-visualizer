@@ -9,7 +9,34 @@ import {capture} from './capture.mjs';
 const path=p=>fileURLToPath(new URL(p,import.meta.url));
 const json=p=>JSON.parse(readFileSync(path(p)));
 const result=n=>json('results/'+n+'.json');
+import {bufferState} from './replay.mjs';
+import {associate} from './cli.mjs';
 const options=json('evidence/triton/graph.json');
+test('PTO capture identity comes from DB, graph from selected symbol',()=>{
+ const evidence='evidence/pto950/';
+ const cfg=json(evidence+'graph.json');
+ const wrong=lower('pto-stage',path(evidence+'tadd.pto'),{...cfg,entry:'TADD_f32_32x32'});
+ const c=result('pto950-capture'), manifest=json(evidence+'links.json');
+ assert.equal(c.timelines[0].kernelEvidence.kernel,'TADD_f32_16x64');
+ assert.throws(()=>associate(wrong,c,manifest),/kernel mismatch/);
+ const mixed=result('pto950');mixed.graph=wrong.graph;
+ assert.throws(()=>validate(mixed),/kernel mismatch/);
+ assert.doesNotThrow(()=>join(wrong,c));
+ assert.equal(c.timelines[0].records.length-result('pto950').links.filter(l=>l.level==='stage').length,238);
+ const forged=result('tilelang');forged.timelines[1].records[4].raw.kernel_name='different';
+ assert.throws(()=>validate(forged),/kernel mismatch/);
+});
+test('byte ranges pending until flag consumption; same slot A then C',()=>{
+ const g=result('tilelang').graph;
+ const slot=i=>bufferState(g,g.nodes[i]).find(s=>s.start===0 && s.base==='UB/block0');
+ assert.equal(slot(0).value,'A');assert.equal(slot(0).readyLine,undefined);
+ assert.equal(slot(3).readyLine,25);assert.equal(slot(4).value,'C');
+ assert.deepEqual(slot(4).previous,['A@n0']);assert.equal(slot(4).readyLine,undefined);
+ assert.equal(slot(6).readyLine,29);assert.equal(slot(6).end,1024);
+ const pto=result('pto950').graph;
+ assert.ok(pto.nodes[2].paths.AIV0.some(p=>p.to==='simd-rf0'));
+ assert.deepEqual(g.nodes[0].paths.AIV0,[{from:'gm',to:'ub0',resource:'aiv0-mte2'}]);
+});
 function graph(file,extra){return lower('hivm',path(file),{...options,sourceDigest:null,...extra}).graph}
 for(const language of ['tilelang','triton']){
  test(language+' full tile byte accounting and FP32 adds',()=>{
