@@ -160,6 +160,26 @@ const stageKinds = {load:'transfer',store:'transfer',vadd:'compute',vbrc:'comput
 function nodeLocation(graph,node){
   return (graph.sourceFile || graph.name)+':'+node.line+':'+(node.column ?? 1)+' ('+node.id+')';
 }
+function validatePhysicalAccesses(node,kind,at){
+  const {stage,reads,writes}=node;
+  if(kind==='transfer'){
+    check(reads.length>0 && writes.length>0,'missing '+stage+' transfer reads or writes at '+at);
+  }
+  if(stage==='load' || stage==='store'){
+    const [read]=reads,[write]=writes;
+    check(reads.length===1 && writes.length===1 && read.size===write.size &&
+      (stage==='load' ? read.space==='gm' && write.space!=='gm' : read.space!=='gm' && write.space==='gm'),
+      'invalid '+stage+' memory direction at '+at);
+  }
+  if(kind==='compute'){
+    check(writes.length>0,'missing '+stage+' compute writes at '+at);
+  }
+  if(stage==='vadd' || stage==='vbrc'){
+    check(reads.length===(stage==='vadd'?2:0) && writes.length===1 &&
+      reads.every(read=>read.space===writes[0].space && read.size===writes[0].size),
+      'invalid '+stage+' vector reads or writes at '+at);
+  }
+}
 function validatePaths(graph,node,hardware){
   if(!Object.hasOwn(node,'paths'))return;
   const paths=node.paths, location=node.id+'.paths';
@@ -363,6 +383,10 @@ function validate(run){
     if(graph.capabilities!==undefined){
       check(typeof graph.capabilities?.physicalRanges==='boolean' &&
         typeof graph.capabilities?.representativeRoutes==='boolean','invalid graph capabilities');
+      if(graph.adapter==='hivm' || graph.adapter==='pto-stage'){
+        check(graph.capabilities.physicalRanges===(graph.adapter==='hivm'),
+          'invalid physicalRanges for '+graph.adapter+' graph '+(graph.sourceFile || graph.name));
+      }
     }
     compatible(graph.identity,graph.identity);
     const source=graph.source.split('\n'),lines=source.length;
@@ -390,6 +414,10 @@ function validate(run){
           [r.start,r.size,r.limit].every(Number.isSafeInteger)&&r.start>=0&&r.size>=0&&
           r.start+r.size<=r.limit,'invalid range at '+at);
       }
+      if((n.kind ?? kind)==='sync'){
+        check(!n.reads.length && !n.writes.length,'unexpected sync memory accesses at '+at);
+        if(kind==='sync')check(text(n.pipe),'missing '+n.stage+' pipeline at '+at);
+      }
       if(graph.adapter==='pto-stage' || graph.capabilities?.physicalRanges===false){
         check(!n.reads.length && !n.writes.length,'physical memory in logical graph at '+at);
         if(graph.adapter==='pto-stage'){
@@ -400,11 +428,8 @@ function validate(run){
           }
           logicalProducers.set(n.output,n.id);
         }
-      }else if(n.stage==='load' || n.stage==='store'){
-        const [read]=n.reads,[write]=n.writes;
-        check(n.reads.length===1 && n.writes.length===1 && read.size===write.size &&
-          (n.stage==='load' ? read.space==='gm' && write.space!=='gm' : read.space!=='gm' && write.space==='gm'),
-          'invalid '+n.stage+' memory direction at '+at);
+      }else{
+        validatePhysicalAccesses(n,n.kind ?? kind,at);
       }
       validatePaths(graph,n,hardware);
       nodes.set(n.id,n);
