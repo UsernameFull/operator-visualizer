@@ -20,6 +20,15 @@ try {
    assert.match(await page.locator('#timeline option:checked').innerText(),/逻辑块内/);
    assert.match(await get('source'),/memref<.*<gm>>/);
    assert.equal(await page.locator('#source gm').count(),0);
+   const initial=await get('buffers');
+   assert.match(initial,/入口值/);
+   const seek=page.locator('#seek');
+   for(const index of [57,103,6,0]){
+     await seek.fill(String(index));
+     assert.match(await get('record'),new RegExp('^#'+index+' '));
+     assert.doesNotMatch(await get('buffers'),/undefined/);
+   }
+   assert.equal(await get('buffers'),initial);
    await page.selectOption('#timeline','msprof-6');
    assert.match(await get('record'),/^#4 · add/);
    const focus=await get('extent');

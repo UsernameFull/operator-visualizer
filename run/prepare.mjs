@@ -51,7 +51,8 @@ function inlineModule(file,dependencies=[]){
 html=html.replace('/*__MODEL__*/',()=>[
   inlineModule('time-axis.mjs'),
   inlineModule('correlation.mjs',['time-axis.mjs']),
-  inlineModule('model.mjs',['hardware.mjs','correlation.mjs','time-axis.mjs'])
+  inlineModule('mlir-ownership.mjs'),
+  inlineModule('model.mjs',['mlir-ownership.mjs','hardware.mjs','correlation.mjs','time-axis.mjs'])
 ].join('\n'));
 html=html.replace('/*__VIEW__*/',()=>[
   inlineModule('routes.mjs'),

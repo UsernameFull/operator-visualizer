@@ -136,10 +136,11 @@ function prepareView(run){
      const state=bufferState(graph,n),table=element('table',''),head=element('tr','');
      for(const label of ['缓冲区 · 字节','最新写入','写入状态','覆盖前版本','已提交版本'])head.append(element('th',label));
      table.append(head);
+     const versionLabel=v=>!v?'·':v.entry?v.value+'（入口值）':v.value+'@'+v.writer;
      for(const s of state){
        const row=element('tr','');
-       const committed=s.committed?s.committed.value+'@'+s.committed.writer:'·';
-       for(const value of [s.base+' ['+s.start+', '+s.end+')',s.value+'@'+s.writer,s.pending?'写入中 · L'+s.line:'就绪 · L'+s.readyLine,s.previous.join(', ')||'·',committed])row.append(element('td',value));
+       const status=s.entry?'入口值':s.pending?'写入中 · L'+s.line:'就绪 · L'+s.readyLine;
+       for(const value of [s.base+' ['+s.start+', '+s.end+')',versionLabel(s),status,s.previous.join(', ')||'·',versionLabel(s.committed)])row.append(element('td',value));
        table.append(row);
      }
      pane.append(table);
