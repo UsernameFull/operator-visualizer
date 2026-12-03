@@ -1,0 +1,115 @@
+
+███╗   ██╗██████╗ ██╗   ██╗    ███████╗██╗███╗   ███╗    
+████╗  ██║██╔══██╗██║   ██║    ██╔════╝██║████╗ ████║    
+██╔██╗ ██║██████╔╝██║   ██║    ███████╗██║██╔████╔██║    
+██║╚██╗██║██╔═══╝ ██║   ██║    ╚════██║██║██║╚██╔╝██║    
+██║ ╚████║██║     ╚██████╔╝    ███████║██║██║ ╚═╝ ██║    
+╚═╝  ╚═══╝╚═╝      ╚═════╝     ╚══════╝╚═╝╚═╝     ╚═╝    
+                                                        
+    Join the conversation and help shape the future.
+    └─ https://gitcode.com/org/cann/discussions/50
+
+Notice: The cannsim command has been renamed to npusim and will be deprecated soon.
+Please use npusim instead.
+
+
+===============================================================================
+    AscendC Kernel Simulation Tool  -  Start (2026-12-03 12:05:19 +0000)
+===============================================================================
+[1/3] Preflight                OK  USER_APP=tadd SoC=Ascend950 cores=0
+[2/3] Paths resolved           OK
+[3/3] Simulation
+[2026-12-03 12:05:20] [INFO] Runtime dirs ready: log, log/ub_log, run_log under /root/orca-run-redesign-3403/PTOAS-master/test/tilelang_st/npu/a5/src/st/smoke/testcase/tadd
+[2026-12-03 12:05:20] [INFO] log_ca under /root/orca-run-redesign-3403/PTOAS-master/test/tilelang_st/npu/a5/src/st/smoke/testcase/tadd/sim2/npusim_20261203120519_tadd/record
+
+Reference benchmarks (lab baseline · 64c@2.8GHz · for reference only)
+[NOTE] CAMODEL runs on CPU — slower than real hardware
+[NOTE] CPU > 16 cores · Memory > 32GB
+
++--------------+-----------------------+----------------------------------+-----------------+
+|Operator type | Case name             | Parameters                       | Simulation time |
++--------------+-----------------------+----------------------------------+-----------------+
+|CV MIX        | FA                    | query, key, value shape: {256, 1 | 93.6s           |
+|              |                       | 128}                             |                 |
+|CV MIX        | FAG                   | query, key, value shape: {256, 1 | 130.0s          |
+|              |                       | 128}                             |                 |
+|CV MIX        | IFA                   | query shape:{1, 2, 1, 16}, key   | 63.0s           |
+|              |                       | value shape: {1, 2, 2, 16}       |                 |
+|CV MIX        | PFA                   | query shape:{1, 2, 1, 16}, key   | 58.4s           |
+|              |                       | value shape: {1, 2, 2, 16}       |                 |
+|CUBE          | Matmul(Non-Quantized) | M*N, N*K, M=16, N=32, K=16       | 30.7s           |
+|CUBE          | Matmul A8W8           | M*N, N*K, M=16, N=16, K=16       | 32.7s           |
+|CUBE          | Matmul A16W8          | M*N, N*K, M=16, N=32, K=16       | 40.9s           |
+|VECTOR        | Softmax(Regbase)      | batch_size:4, feature_dim:2      | 24.5s           |
++--------------+-----------------------+----------------------------------+-----------------+
+
+  What will run
+   cwd             /root/orca-run-redesign-3403/PTOAS-master/test/tilelang_st/npu/a5/src/st/smoke/testcase/tadd
+   cmd             /root/orca-run-redesign-3403/PTOAS-master/test/tilelang_st/npu/a5/src/st/smoke/testcase/tadd/tadd f32_16x64
+   soc             Ascend950
+   python-env      /usr/local/python3.12.15/bin/python3.12
+   launch-kind     binary
+   core-id         0
+   user-opt        f32_16x64
+   report          yes
+[2026-12-03 12:05:20] [INFO] (cores=0, ai_cores=32)
+[2026-12-03 12:05:20] [INFO] cannsim_helper enabled: /usr/local/Ascend/cann-9.2.0/aarch64-linux/simulator/bin/libcannsim_helper.so
+
+[npusim 00:00.2] [phase] phase → driver init
+[npusim 00:00.2] [user] » soc version: Ascend950PR
+[npusim 00:00.2] [user] » [camodel_config] Using config from SO dir: /usr/local/Ascend/cann-9.2.0/tools/simulator/Ascend950PR_9589/camodel/camodel_v100.json
+[npusim 00:00.2] [user] » [camodel_config] Alias: sysconf -> soc_mp.cfg
+[npusim 00:00.2] [user] » [camodel_config] Loaded config from: /usr/local/Ascend/cann-9.2.0/tools/simulator/Ascend950PR_9589/camodel/camodel_v100.json (1 sections)
+[npusim 00:00.2] [user] » [camodel_config] Override esl_top_thread_cnt = 32 (in soc_mp.cfg)
+[npusim 00:03.1] [phase] phase → loading model files
+[npusim 00:03.1] [info] ddr: lpddr5 1900 Mbps, 1 Channels, 1 Ranks, Gbuf false, IECC false
+[npusim 00:04.5] [phase] phase → core init (die 0)
+[npusim 00:04.5] [phase] phase → stars scheduler config
+[npusim 00:06.2] [phase] phase → core build (die 0)
+[npusim 00:06.2] [phase] phase → smmu page build
+[npusim 00:06.2] [info] smmu page build done
+[npusim 00:09.5] [phase] phase → sim start
+[npusim 00:09.5] [info] die 0 created
+[npusim 00:15.5] [info] smmu page build done
+[npusim 00:18.7] [info] die 1 created
+[npusim 00:19.2] [info] die 2 created
+[npusim 00:19.8] [info] die 3 created
+[npusim 00:19.8] [phase] phase → SoC ready, awaiting tasks
+[npusim 00:21.5] [phase] phase → task dispatching
+[npusim 00:21.5] [info] hardware sim finished: 12.01s (die 0)
+[npusim 00:21.6] [info] hardware sim finished: 2.90s (die 1)
+[npusim 00:21.6] [info] hardware sim finished: 2.36s (die 2)
+[npusim 00:28.7] [phase] phase → task 0 done
+[npusim 00:28.7] [user] » Parallel Simulation: All threads are joined.
+[npusim 00:28.7] [phase] phase → model stopped
+[npusim 00:30.2] [heartbeat] signal=alive + recent logs phase=shutdown pgid=228872 processes=1 threads=36 cpu_cores=1.0 resident=6.67G log_lines=266
+[2026-12-03 12:06:00] [INFO] USER_APP executed successfully in 40.47s
+────────────────────────────────────────────────────────────────────────
+Simulation SUCCESS  ·  run time 40.5s  ·  hardware sim 12.01s / 2.90s / 2.36s
+
+Artifacts
+  archive   /root/orca-run-redesign-3403/PTOAS-master/test/tilelang_st/npu/a5/src/st/smoke/testcase/tadd/sim2/npusim_20261203120519_tadd
+  log       /root/orca-run-redesign-3403/PTOAS-master/test/tilelang_st/npu/a5/src/st/smoke/testcase/tadd/sim2/npusim_20261203120519_tadd/npusim.log
+
+Next
+  $ npusim report -e /root/orca-run-redesign-3403/PTOAS-master/test/tilelang_st/npu/a5/src/st/smoke/testcase/tadd/sim2/npusim_20261203120519_tadd
+────────────────────────────────────────────────────────────────────────
+
+╔════════════════════════════════════════════════════════════════════════╗
+║ (Report) NPU SIM auto generate report...                               ║
+╚════════════════════════════════════════════════════════════════════════╝
+[2026-12-03 12:06:00] [INFO] Detected cannsim_helper DB analysis mode.
+[2026-12-03 12:06:00] [INFO] Generating performance report...
+[2026-12-03 12:06:00] [INFO] Found cannsim_helper DB input: /root/orca-run-redesign-3403/PTOAS-master/test/tilelang_st/npu/a5/src/st/smoke/testcase/tadd/sim2/npusim_20261203120519_tadd/record
+[2026-12-03 12:06:00] [INFO] Running ProfRunner module...
+[2026-12-03 12:06:00] [INFO] Processing 1 cannsim_helper DB file(s).
+[2026-12-03 12:06:01] [INFO] Report generation completed successfully.
+[2026-12-03 12:06:01] [INFO] Reorganized reports by core in 0000_TADD_f32_16x64_reports: core_0 (4 files)
+[2026-12-03 12:06:01] [INFO] Generating aggregated index.html...
+[2026-12-03 12:06:01] [WARN] No *_reports/ directories found in /root/orca-run-redesign-3403/PTOAS-master/test/tilelang_st/npu/a5/src/st/smoke/testcase/tadd/sim2/npusim_20261203120519_tadd/report
+[2026-12-03 12:06:01] [INFO] Aggregated index.html generation had warnings.
+╔════════════════════════════════════════════════════════════════════════╗
+║ (Report) NPU SIM auto generate report succeeded!                       ║
+╚════════════════════════════════════════════════════════════════════════╝
+Report saved at:
+ └─/root/orca-run-redesign-3403/PTOAS-master/test/tilelang_st/npu/a5/src/st/smoke/testcase/tadd/sim2/npusim_20261203120519_tadd/report

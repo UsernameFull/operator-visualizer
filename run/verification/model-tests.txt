@@ -1,0 +1,19 @@
+✔ tilelang full tile byte accounting and FP32 adds (2.2811ms)
+✔ triton full tile byte accounting and FP32 adds (1.4797ms)
+✔ Triton loop reuses physical banks on successive iterations (13.3437ms)
+✔ native-verified test fixture with 4093 bound pads tail, computes full vector (2.7442ms)
+✔ located runtime and GM bounds diagnostics (2.3548ms)
+✔ independent PTO frontend builds operand dependencies (0.6893ms)
+✔ real trace clock, original index, core, source granularity, standalone import (1.3887ms)
+✔ real profiler preserves decimal timestamps and kernel-only attribution (0.5035ms)
+✔ refuse build, launch and target mismatch on association (1.5653ms)
+✔ reject changed capture bytes and invalid link endpoints (0.9978ms)
+✔ CLI graph, capture, join, check through separate processes (186.4029ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 275.7393

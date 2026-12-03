@@ -1,6 +1,10 @@
 ﻿# 算子执行过程可视化
 
-**Operator Visualizer 是一个可安装的 Agent Skill。** 把你自己的算子源码、伪代码或阶段表交给 Agent，并从 Ascend A3、Ascend 950、NVIDIA H200（SM90）、NVIDIA B200（SM100）和 NVIDIA B300（SM103）中选一款芯片。Agent 编写 Execution DSL v3 JSON，在文件中引用仓库内置的硬件 ID，完成校验并打开可交互的本机回放网页。
+**本地运行结果查看器**　直接打开 [run/index.html](run/index.html)，选择 TileLang、Triton 或 Ascend 950 PTO 样例，查看程序顺序、实测时间线和 IR。页面支持离线导入和导出结果 JSON。新版 CLI、数据契约及实机复现步骤见 [运行指南](run/README.md)。
+
+## 既有 Execution DSL v3 工作流
+
+原有 Agent Skill 支持从算子源码、伪代码或阶段表生成 Execution DSL v3 JSON，并引用仓库内置的硬件 ID。
 
 [安装 Skill](https://github.com/UsernameFull/operator-visualizer/tree/main/skills/operator-visualizer) · [在线演示](https://usernamefull.github.io/operator-visualizer/) · [第三方许可](observable/src/third-party-notices.md)
 

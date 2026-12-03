@@ -1,0 +1,46 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {mkdirSync,readFileSync} from 'node:fs';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.PLAYWRIGHT_CORE||'playwright-core');
+const dir=fileURLToPath(new URL('.',import.meta.url)),qa=dir+'verification/';
+mkdirSync(qa,{recursive:true});
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:960},deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(new URL('./index.html',import.meta.url).href);
+ assert.equal(await page.locator('#title').innerText(),'add');
+ await page.locator('#filter').fill('vadd');
+ assert.match(await page.locator('#location').innerText(),/L26/);
+ await page.screenshot({path:qa+'tilelang.png',fullPage:true});
+ await page.selectOption('#timeline','msprof-6');await page.locator('#filter').fill('add');
+ assert.match(await page.locator('#record').innerText(),/物理核未记录/);
+ assert.match(await page.locator('#basis').innerText(),/内核区间/);
+ assert.equal(await page.locator('#jump').isDisabled(),true);
+ await page.screenshot({path:qa+'device.png',fullPage:true});
+ await page.selectOption('#sample','pto950');await page.selectOption('#timeline','npusim-0');
+ await page.locator('#filter').fill('RV_VADD');assert.equal(await page.locator('#count').innerText(),'16 条');
+ assert.match(await page.locator('#basis').innerText(),/阶段关联/);
+ await page.screenshot({path:qa+'simulator.png',fullPage:true});
+ await page.locator('#jump').click();assert.equal(await page.locator('#timeline').inputValue(),'program');
+ assert.match(await page.locator('#location').innerText(),/L61/);
+ await page.locator('#open').setInputFiles(dir+'results/pto950-capture.json');
+ await page.waitForFunction(()=>document.querySelector('#title').textContent==='独立采集');
+ assert.equal(await page.locator('#count').innerText(),'257 条');assert.match(await page.locator('#basis').innerText(),/未映射/);
+ await page.locator('#next').click();assert.match(await page.locator('#record').innerText(),/#1 /);
+ const bad=JSON.parse(readFileSync(dir+'results/pto950.json'));bad.timelines[1].identity.build='wrong';
+ await page.locator('#open').setInputFiles({name:'mismatch.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+ await page.waitForFunction(()=>document.querySelector('#error').textContent.includes('mismatch: build'));
+ assert.equal(await page.locator('#title').innerText(),'独立采集');
+ const download=page.waitForEvent('download');await page.click('#save');assert.equal((await download).suggestedFilename(),'capture.json');
+ await page.selectOption('#sample','triton');await page.locator('#filter').fill('vadd');
+ assert.match(await page.locator('#location').innerText(),/L73/);
+ await page.setViewportSize({width:390,height:844});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.screenshot({path:qa+'mobile.png',fullPage:true});
+ assert.deepEqual(errors,[]);
+ console.log('PASS file:// Edge · TileLang L26 · 6.180 us kernel · 16 RV_VADD stage links · PTO L61 · standalone 257 records · bad build rejected · export · Triton L73 · 390px viewport');
+}finally{await browser.close()}
+

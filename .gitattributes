@@ -3,3 +3,4 @@
 
 # Upstream source bytes are checked against the pinned SHA-256 manifest.
 sources/FlashKDA/** -text !eol
+run/evidence/** -text !eol

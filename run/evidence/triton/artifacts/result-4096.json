@@ -1,0 +1,10 @@
+{
+  "backend": "triton-ascend",
+  "dtype": "torch.float32",
+  "elements": 4096,
+  "device": "npu:0",
+  "device_name": "Ascend910B3",
+  "max_abs_error": 0.0,
+  "mismatches": 0,
+  "status": "PASS"
+}
