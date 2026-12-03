@@ -4,10 +4,12 @@ import {parseArgs} from 'node:util';
 import {pathToFileURL} from 'node:url';
 import {hivm,sha} from './hivm.mjs';
 import {capture} from './capture.mjs';
+import {correlateRecord} from './correlation.mjs';
+import {relativeTimeAxis} from './time-axis.mjs';
 import {program,join,validate} from './model.mjs';
 
 import {pto} from './pto.mjs';
-import {projectPaths} from './routes.mjs';
+import {projectPaths,runDiagnostic} from './routes.mjs';
 import {HARDWARE} from './hardware.mjs';
 export const frontends=new Map([['hivm',hivm],['pto-stage',pto]]);
 export function lower(adapter,path,options){
@@ -30,13 +32,16 @@ export function associate(base,imported,manifest){
   const t=imported.timelines[0];
   if(t.sourceDigest!==manifest.captureDigest || base.graph?.sourceDigest!==manifest.graphDigest)throw Error('mapping evidence digest mismatch');
   const links=[];
+  let matched=false;
   for(const rule of manifest.rules){
     for(const r of t.records){
       if(!Object.entries(rule.where).every(([key,value])=>r[key]===value))continue;
-      links.push({timeline:t.id,index:r.index,level:rule.level,stage:rule.stage,basis:rule.basis});
+      matched=true;
+      const link=correlateRecord(base.graph,t,r,{level:rule.level,stage:rule.stage,basis:rule.basis});
+      if(link)links.push(link);
     }
   }
-  if(!links.length)throw Error('mapping matched no records');
+  if(!matched)throw Error('mapping matched no records');
   return join(base,imported,links);
 }
 const json=p=>JSON.parse(readFileSync(p,'utf8'));
@@ -50,9 +55,10 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     else if(cmd==='join')result=associate(validate(json(v.base)),validate(json(v.in)),v.map?json(v.map):null);
     else if(cmd==='check')result=validate(json(v.in));
     else throw Error('graph --adapter NAME --in IR --config JSON [--opt PATH] | capture --in FILE --config JSON | join --base RUN --in CAPTURE [--map JSON] | check --in RUN');
+    for(const timeline of result.timelines)relativeTimeAxis(timeline.records,timeline.unit);
     if(v.out)writeFileSync(v.out,JSON.stringify(result));
     else if(cmd==='check')console.log('OK');
     else process.stdout.write(JSON.stringify(result)+'\n');
-  }catch(error){console.error(error.message);process.exitCode=1}
+  }catch(error){console.error(runDiagnostic(error));process.exitCode=1}
 }
 

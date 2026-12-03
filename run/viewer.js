@@ -6,6 +6,7 @@ function prepareView(run){
   const main=layout.cloneNode(true);
   const $=id=>main.querySelector('#'+id);
   let timeline,filtered=[],cursor=0;
+  const axes=new Map(run.timelines.map(t=>[t.id,relativeTimeAxis(t.records,t.unit)]));
   const labels={program:'程序顺序 · step',npusim:'NPUSim · µs',msprof:'实机采集 · µs'};
   function element(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
   function svg(tag,attrs,text){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text)e.textContent=text;$('chip').append(e);return e}
@@ -35,6 +36,8 @@ function prepareView(run){
   }
   function selectTimeline(){
    timeline=run.timelines.find(t=>t.id===$('timeline').value);
+   const axis=axes.get(timeline?.id);
+   $('chart').title=axis?.origin!=null?'时间原点 '+axis.origin+' '+axis.unit:'';
    $('filter').value='';filterRecords();
   }
   function filterRecords(){
@@ -45,15 +48,18 @@ function prepareView(run){
   function plot(){
    const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;
    ctx.clearRect(0,0,w,h);c.onclick=null;
-   const rows=filtered.filter(r=>r.start!=null);if(!rows.length)return;
-   const lo=rows.reduce((v,r)=>Math.min(v,+r.start),Infinity),hi=rows.reduce((v,r)=>Math.max(v,+r.start+Number(r.duration||0)),-Infinity);
+   const axis=axes.get(timeline?.id);
+   const rows=filtered.filter(r=>axis.byIndex.has(r.index));if(!rows.length)return;
+   const lo=rows.reduce((v,r)=>Math.min(v,axis.byIndex.get(r.index).start),Infinity);
+   const hi=rows.reduce((v,r)=>Math.max(v,axis.byIndex.get(r.index).end),-Infinity);
    const lanes=[...new Set(rows.map(r=>r.lane||r.name))];
    const scale=n=>(n-lo)/(hi-lo||1)*(w-3);
    const hits=[];
    for(const r of rows){
      const y=lanes.indexOf(r.lane||r.name)/lanes.length*h;
      ctx.fillStyle=r===filtered[cursor]?'#bf5521':'#397c74';
-     const x=scale(+r.start),width=Math.max(1.4,scale(+r.start+Number(r.duration||0))-x),height=Math.max(1,h/lanes.length-1);
+     const interval=axis.byIndex.get(r.index);
+     const x=scale(interval.start),width=Math.max(1.4,scale(interval.end)-x),height=Math.max(1,h/lanes.length-1);
      ctx.fillRect(x,y,width,height);
      hits.push({r,x,y,width,height});
    }
@@ -71,7 +77,7 @@ function prepareView(run){
    $('rows').replaceChildren();const start=Math.max(0,cursor-8),end=Math.min(filtered.length,start+65);
    for(let j=start;j<end;j++){
      const item=filtered[j],tr=element('tr','');tr.setAttribute('aria-selected',j===cursor);tr.tabIndex=0;
-     for(const v of [item.index,item.name,item.start??'·',item.duration??'·'])tr.append(element('td',String(v)));
+     for(const v of [item.index,item.name,item.startExact??item.start??'·',item.durationExact??item.duration??'·'])tr.append(element('td',String(v)));
      tr.onclick=()=>{cursor=j;show()};tr.onkeydown=e=>{if(e.key==='Enter')tr.click()};$('rows').append(tr);
    }
    $('seek').max=Math.max(0,filtered.length-1);$('seek').value=cursor;$('count').textContent=filtered.length+' 条';
@@ -98,11 +104,12 @@ function prepareView(run){
      pane.textContent='缓冲区状态不可确定：当前记录缺少物理字节范围或写入完成点。';
    }else{
      const state=bufferState(graph,n),table=element('table',''),head=element('tr','');
-     for(const label of ['缓冲区 · 字节','当前版本','写入状态','覆盖前版本'])head.append(element('th',label));
+     for(const label of ['缓冲区 · 字节','最新写入','写入状态','覆盖前版本','已提交版本'])head.append(element('th',label));
      table.append(head);
      for(const s of state){
        const row=element('tr','');
-       for(const value of [s.base+' ['+s.start+', '+s.end+')',s.value+'@'+s.writer,s.readyLine?'就绪 · L'+s.readyLine:'写入中 · L'+s.line,s.previous.join(', ')||'·'])row.append(element('td',value));
+       const committed=s.committed?s.committed.value+'@'+s.committed.writer:'·';
+       for(const value of [s.base+' ['+s.start+', '+s.end+')',s.value+'@'+s.writer,s.pending?'写入中 · L'+s.line:'就绪 · L'+s.readyLine,s.previous.join(', ')||'·',committed])row.append(element('td',value));
        table.append(row);
      }
      pane.append(table);
@@ -121,7 +128,7 @@ function loadRun(data){
   run=data;
 }
 $('sample').onchange=()=>loadRun(SAMPLES[$('sample').value]);
-$('open').onchange=async e=>{try{loadRun(JSON.parse(await e.target.files[0].text()));$('sample').selectedIndex=-1}catch(err){$('error').textContent=err.message}e.target.value=''};
+$('open').onchange=async e=>{try{loadRun(JSON.parse(await e.target.files[0].text()));$('sample').selectedIndex=-1}catch(err){$('error').textContent=runDiagnostic(err)}e.target.value=''};
 $('save').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(run)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=(run.graph?.name||'capture')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)};
 loadRun(SAMPLES.tilelang);
 

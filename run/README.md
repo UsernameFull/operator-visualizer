@@ -22,17 +22,19 @@
 
 ~~~sh
 node run/cli.mjs graph --adapter hivm --in run/evidence/tilelang/graph-sync.mlir --config run/evidence/tilelang/graph.json --out graph.json
-node run/cli.mjs capture --in run/evidence/profiler/task_time_20261203114125.csv --config run/evidence/profiler/capture.json --out capture.json
+node run/cli.mjs capture --in run/evidence/profiler/task_time_20261203114125.csv --config run/results/tilelang-capture-config.json --out capture.json
 node run/cli.mjs join --base graph.json --in capture.json --map run/evidence/profiler/links.json --out result.json
 node run/cli.mjs check --in result.json
 node run/cli.mjs graph --adapter pto-stage --in run/evidence/pto950/tadd.pto --config run/evidence/pto950/graph.json --out pto-graph.json
-node run/cli.mjs capture --in run/evidence/pto950/trace_core0.json --config run/evidence/pto950/capture.json --out sim-capture.json
+node run/cli.mjs capture --in run/evidence/pto950/trace_core0.json --config run/results/pto950-capture-config.json --out sim-capture.json
 node run/cli.mjs join --base pto-graph.json --in sim-capture.json --map run/evidence/pto950/links.json --out sim-result.json
 ~~~
 
 直接打开 capture.json 即可仅查看采集。join 省略 --map 时仅并列时间线。建立证据关联时，CLI 检查 IR、采集的 SHA-256 以及 build / target / launch。新采集的 manifest 由采集者根据构建和运行日志填写；字段是可核对的来源声明，不构成身份签名。
 
 ## 数据契约与覆盖
+
+旧版独立采集仍可打开。若旧合并文件报告 `missing record-bound launch evidence`，请用上面的采集和 join 命令重建，或打开独立采集文件。没有 launch 绑定的记录保留在原时间线。画布的时间原点取完整时间线的最早原始值，鼠标悬停可查看；筛选后缩放可见区间，表格保留原始时间精度。
 
 - **graph** 保存源码文本、摘要、前端、构建身份和程序节点。after 记录前驱 ID。HIVM 的 reads/writes 用 base、space、起始字节和字节数表示半开区间。原位更新保持物理地址，依赖保留前次定义。
 - **timelines** 保存独立时钟。program 是逻辑顺序，单位 step；msprof 原始十进制时间字符串和 NPUSim 原始数值采用 µs。内核区间只含设备 ID 时 core 为 null。芯片图跨核仅作代表性示意。

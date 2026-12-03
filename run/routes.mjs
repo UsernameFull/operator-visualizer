@@ -69,3 +69,9 @@ export function layoutNote(hardware, target) {
     return 'Ascend A3 代表核图 · 910B3 仅作通路参考';
   return hardware?.label || '未提供硬件参考';
 }
+
+export function runDiagnostic(error) {
+  if (error.message === 'missing record-bound launch evidence')
+    return error.message+' · 请使用带 binding 的采集配置重新 capture 并 join，或打开独立采集文件。';
+  return error.message;
+}
