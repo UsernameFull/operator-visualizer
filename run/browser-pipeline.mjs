@@ -153,4 +153,3 @@ try{
     await context.close();
   }
 }finally{await browser.close();writeFileSync(join(out,'pipeline-browser.json'),JSON.stringify(observations,null,2))}
-
