@@ -59,5 +59,5 @@ html=html.replace('/*__VIEW__*/',()=>[
   inlineModule('replay.mjs',['model.mjs']),
   inlineModule('viewer.js',['time-axis.mjs'])
 ].join('\n'));
-writeFileSync(path(root,'index.html'),html);
+writeFileSync(process.env.OPV_HTML_OUTPUT || path(root,'index.html'),html);
 

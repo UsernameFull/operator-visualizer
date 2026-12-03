@@ -65,45 +65,103 @@ function prepareView(run){
    if(!filtered.some(r=>r.index===selected))selected=view.first;
    show();
   }
+  const nodes=new Map(run.graph?.nodes.map(n=>[n.id,n])||[]);
+  const eventLinks=new Map(run.links.filter(l=>l.level==='event').map(l=>[l.timeline+'/'+l.index,nodes.get(l.node)]));
+  const palette=['#3477bd','#9a64b2','#248778','#ab6739','#5072ad','#866c38'];
+  function paintEvent(key){
+    if(!key)return '#8493a6';
+    let hash=0;
+    for(const ch of key)hash=(hash*31+ch.charCodeAt(0))>>>0;
+    return palette[hash%palette.length];
+  }
+  function canvas(id,height){
+    const c=$(id),width=c.getBoundingClientRect().width;
+    if(!width)return null;
+    const dpr=window.devicePixelRatio||1;
+    c.style.height=height+'px';c.width=Math.round(width*dpr);c.height=Math.round(height*dpr);
+    const ctx=c.getContext('2d');ctx.scale(c.width/width,c.height/height);
+    ctx.font='11px "Segoe UI",sans-serif';
+    return {c,ctx,width};
+  }
   function plot(){
-   const c=$('chart'),axis=axes.get(timeline?.id),bounds=view[$('window').value];
-   $('extent').textContent=bounds?'相对区间 '+Number(bounds.lo.toFixed(6))+' – '+Number(bounds.hi.toFixed(6))+' '+axis.unit:'无时间区间';
-   const rect=c.getBoundingClientRect();
-   if(!rect.width||!rect.height)return;
-   const dpr=window.devicePixelRatio||1;
-   const w=c.width=Math.max(1,Math.round(rect.width*dpr));
-   const h=c.height=Math.max(1,Math.round(rect.height*dpr));
-   const ctx=c.getContext('2d');
-   c.onclick=null;
-   if(!bounds)return;
-   const {lo,hi}=bounds,rows=filtered.filter(r=>{
-     const span=axis.byIndex.get(r.index);
-     return span && span.end>=lo && span.start<=hi;
-   });
-   const lanes=[...new Set(rows.map(r=>r.lane||r.name))];
-   const scale=n=>(n-lo)/(hi-lo||1)*(w-3*dpr);
-   const hits=[];
-   for(const r of rows){
-     const y=lanes.indexOf(r.lane||r.name)/lanes.length*h;
-     ctx.fillStyle=r.index===selected?'#bf5521':'#397c74';
-     const span=axis.byIndex.get(r.index),x=scale(Math.max(lo,span.start));
-     const width=Math.max(3*dpr,scale(Math.min(hi,span.end))-x),height=Math.max(1,h/lanes.length-dpr);
-     ctx.fillRect(x,y,width,height);
-     hits.push({index:r.index,x,y,width,height});
-   }
-   hits.reverse();
-   c.onclick=ev=>{
-     const box=c.getBoundingClientRect();
-     const x=(ev.clientX-box.left)*w/box.width,y=(ev.clientY-box.top)*h/box.height;
-     const hit=hits.find(b=>x>=b.x && x<b.x+b.width && y>=b.y && y<b.y+b.height);
-     if(hit){selected=hit.index;show()}
-   };
+    const axis=axes.get(timeline?.id),bounds=view[$('window').value],domain=view.all;
+    const fmt=n=>Number(n.toFixed(6));
+    $('extent').textContent=bounds?'相对区间 '+fmt(bounds.lo)+' – '+fmt(bounds.hi)+' '+axis.unit:'无时间区间';
+    $('domain').textContent=domain?fmt(domain.hi-domain.lo)+' '+axis.unit:'';
+    const overview=canvas('overview',35);
+    if(domain&&overview){
+      const {ctx,width}=overview;
+      const x=n=>(n-domain.lo)/(domain.hi-domain.lo||1)*width;
+      ctx.fillStyle='#edf2f9';ctx.fillRect(0,0,width,35);
+      ctx.fillStyle='#759bc6';
+      for(const s of axis.byIndex.values())ctx.fillRect(x(s.start),12,Math.max(1,x(s.end)-x(s.start)),14);
+      if(bounds){
+        const left=x(bounds.lo),w=Math.max(1,x(bounds.hi)-left);
+        ctx.fillStyle='#3475d633';ctx.fillRect(left,0,w,35);
+        ctx.strokeStyle='#2964ad';ctx.strokeRect(left+.5,.5,Math.max(.5,w-1),34);
+      }
+    }
+    const groups=new Map(),timed=[];
+    for(const r of filtered){
+      const span=axis?.byIndex.get(r.index);
+      if(!span||!bounds||span.end<bounds.lo||span.start>bounds.hi)continue;
+      const n=eventLinks.get(timeline.id+'/'+r.index);
+      const group=r.block!=null?'逻辑块 '+r.block:r.core!=null?'采集核 '+r.core:'实机采集';
+      const pipe=n?.pipe==='PIPE_ALL'?null:n?.pipe;
+      const lane=pipe||r.lane||(n?.pipe==='PIPE_ALL'?'屏障':'内核记录');
+      if(!groups.has(group))groups.set(group,new Set());
+      groups.get(group).add(lane);timed.push({r,span,group,lane,pipe});
+    }
+    const rows=[{label:axis?.unit||'',type:'group'}],positions=new Map();
+    for(const [group,lanes] of groups){
+      rows.push({label:group,type:'group'});
+      for(const lane of lanes){
+        positions.set(JSON.stringify([group,lane]),rows.length*28);
+        rows.push({label:lane,type:'track'});
+      }
+    }
+    $('lanes').replaceChildren(...rows.map(({label,type})=>{
+      const row=element('div',label);row.className='lane '+type;row.title=label;return row;
+    }));
+    // Keep a focused single-lane capture centered between its ruler and bottom margin.
+    const surface=canvas('chart',28*(rows.length===3?5:rows.length));
+    if(!surface)return;
+    const {c,ctx,width}=surface;
+    rows.forEach((row,i)=>{
+      ctx.fillStyle=row.type==='group'?'#edf2f9':i%2?'#ffffff':'#f8fafc';
+      ctx.fillRect(0,i*28,width,28);
+    });
+    if(!bounds)return;
+    const x=n=>(n-bounds.lo)/(bounds.hi-bounds.lo||1)*width;
+    const ticks=Math.max(2,Math.floor(width/100));
+    for(let i=0;i<ticks;i++){
+      const dx=width*i/ticks;ctx.fillStyle='#d9e1eb';ctx.fillRect(dx,0,1,c.height);
+      ctx.fillStyle='#47576d';ctx.fillText(fmt(bounds.lo+(bounds.hi-bounds.lo)*i/ticks),dx+3,18);
+    }
+    const hits=[];
+    for(const {r,span,group,lane,pipe} of timed){
+      const y=positions.get(JSON.stringify([group,lane]))+4,left=Math.max(0,Math.min(width-1,x(span.start)));
+      const w=Math.max(1,Math.min(width,x(span.end))-left);
+      ctx.fillStyle=paintEvent($('color').value==='loop'?null:pipe||r.lane);
+      ctx.fillRect(left,y,w,20);
+      if(w>42){ctx.save();ctx.beginPath();ctx.rect(left,y,w,20);ctx.clip();ctx.fillStyle='#fff';ctx.fillText(r.name,left+4,y+14);ctx.restore()}
+      if(r.index===selected){ctx.strokeStyle='#182f68';ctx.lineWidth=2;ctx.strokeRect(left+1,y+1,Math.max(1,w-2),18)}
+      hits.push({index:r.index,x:left,y,width:w});
+    }
+    c.onclick=ev=>{
+      const box=c.getBoundingClientRect(),px=ev.clientX-box.left,py=ev.clientY-box.top;
+      const hit=hits.filter(b=>px>=b.x&&px<b.x+b.width&&py>=b.y&&py<b.y+20).sort((a,b)=>a.width-b.width||a.index-b.index)[0];
+      if(hit){selected=hit.index;show()}
+    };
   }
   function show(){
    const cursor=filtered.findIndex(r=>r.index===selected);
    const r=filtered[cursor],graph=run.graph,link=run.links.find(l=>l.timeline===timeline?.id&&l.index===r?.index);
    const candidates=link?.level==='stage'?graph.nodes.filter(n=>n.stage===link.stage):[];
    const n=link?.level==='event'?graph.nodes.find(n=>n.id===link.node):candidates.length===1?candidates[0]:null;
+   const upstream=n?.after||[],downstream=n?graph.nodes.filter(other=>other.after?.includes(n.id)).map(other=>other.id):[];
+   $('related').textContent=n?'程序依赖 · 上游 '+(upstream.join(', ')||'无')+' · 下游 '+(downstream.join(', ')||'无'):'无事件级依赖证据';
+   $('loop').textContent='当前记录无 Loop 迭代证据';
    $('rows').replaceChildren();const start=Math.max(0,cursor-8),end=Math.min(filtered.length,start+65);
    for(let j=start;j<end;j++){
      const item=filtered[j],tr=element('tr','');tr.setAttribute('aria-selected',j===cursor);tr.tabIndex=0;
@@ -151,7 +209,16 @@ function prepareView(run){
   $('seek').oninput=()=>seek(Number($('seek').value));
   $('back').onclick=()=>seek(Number($('seek').value)-1);
   $('next').onclick=()=>seek(Number($('seek').value)+1);
+  function toggleDetails(open){
+    $('workspace').classList.toggle('closed',!open);
+    $('details').setAttribute('aria-expanded',String(open));
+    plot();
+  }
+  $('details').onclick=()=>toggleDetails($('workspace').classList.contains('closed'));
+  $('close').onclick=()=>{toggleDetails(false);$('details').focus()};
+  $('color').onchange=plot;
   initialize();
+  toggleDetails(!matchMedia('(max-width:720px)').matches);
   return {main,plot};
 }
 

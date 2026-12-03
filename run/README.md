@@ -2,6 +2,8 @@
 
 双击 [index.html](index.html)。无需安装依赖或启动服务。选择 TileLang 并切换“910B3 实机”，筛选 add 可查看 6.180 µs 的内核区间。选择 Ascend 950 并切换 NPUSim，筛选 RV_VADD 可查看 16 次向量加法指令，再跳转到 PTO 第 61 行。可分享整个 HTML，也可只分享 [结果 JSON](results/)，由接收方在相同版本的页面里打开。芯片布局由仓库 hardware JSON 生成。
 
+顶部总览展示完整采集范围。泳道按程序逻辑块或采集核排列，切换“聚焦区间”和“全局总览”保留原始记录选择。使用“事件详情”查看当前记录的 IR、硬件路径和缓冲区版本，窄屏可关闭详情抽屉。设置 `OPV_HTML_OUTPUT` 可将 `npm run run:build` 的单页输出到检出外文件。设置 `OPV_QA_DIR` 后运行 `npm run run:browser:pipeline` 将浏览器截图和观测写入指定目录。
+
 ## 结果与证据
 
 | 输入 | 验收结果 | 证据 |
