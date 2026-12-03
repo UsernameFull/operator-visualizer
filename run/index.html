@@ -1,6 +1,26 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>算子执行查看器</title><style>
-*{box-sizing:border-box}body{margin:0;color:#202b30;background:#f6f7f7;font:14px/1.52 "Segoe UI","Microsoft YaHei",sans-serif}header{border-bottom:1px solid #cad3d2;background:white;display:flex;align-items:center;gap:12px;padding:12px 3vw;flex-wrap:wrap}header strong{font-size:19px}button,select,input,label.file{font:inherit;color:inherit}button,select,label.file,input[type=search]{border:1px solid #bdc9c8;background:white;padding:6px 10px;border-radius:4px}button,label.file,select{cursor:pointer}button:hover,label.file:hover{background:#e3efec}.file input{display:none}main{max-width:1600px;margin:auto;padding:18px 3vw 25px}.top,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.right{margin-left:auto}h1{font-size:24px;margin:0}h2{font-size:16px;margin:0}.meta,.muted{color:#566964}.top{margin-bottom:12px}.grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(340px,.88fr);background:white;border:1px solid #ccd5d3}.panel{padding:14px;min-width:0}.panel+.panel{border-left:1px solid #ccd5d3}.chip{width:100%;height:320px;background:#f8faf9;border:1px solid #dce3e1;margin-top:8px}.chip text{font:24px "Segoe UI",sans-serif;fill:#24312d;font-weight:600}.chart{width:100%;height:110px;background:#f8faf9;margin:8px 0;cursor:crosshair}.log{overflow:auto;height:220px}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;position:sticky;top:0;background:#f0f4f3}td,th{padding:5px 7px;border-bottom:1px solid #e3e8e7}tbody tr{cursor:pointer}tbody tr[aria-selected=true]{background:#cde8df}tbody tr:hover{background:#dfebe7}.evidence{margin-top:12px;padding:16px;background:white;border:1px solid #ccd5d3}.detail{display:grid;grid-template-columns:1fr 1fr;gap:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f5;padding:10px;font:12px/1.5 Consolas,monospace;max-height:240px;overflow:auto}#source mark{background:#ffecb7;display:block}.err{color:#982e1b}#summary{margin:8px 0}#chipnote{font-size:12px}#seek{width:100%}#basis{color:#126d56}button:disabled{opacity:.45}@media(max-width:850px){.grid,.detail{grid-template-columns:1fr}.panel+.panel{border-left:0;border-top:1px solid #ccd5d3}.chip{height:265px}.right{margin-left:0}.log{height:180px}}
-</style><header><strong>算子执行查看器</strong><select id="sample" aria-label="样例"><option value="tilelang">TileLang · VecAdd</option><option value="triton">Triton · VecAdd</option><option value="pto950">Ascend 950 · PTO TAdd</option></select><label class="file right">打开结果 JSON<input id="open" type="file" accept=".json"></label><button id="save">导出 JSON</button></header><main><div class="top"><h1 id="title"></h1><span class="meta" id="target"></span></div><div role="alert" class="err" id="error"></div><div class="grid"><section class="panel"><h2>芯片数据通路</h2><div class="muted" id="chipnote"></div><svg id="chip" class="chip" aria-label="芯片拓扑图"></svg><div id="summary"></div><h2>缓冲区版本</h2><div id="buffers"></div></section><section class="panel"><div class="row"><h2>时间线</h2><select id="timeline" aria-label="时间线"></select><button id="back" title="上一条">←</button><button id="next" title="下一条">→</button><select id="window" aria-label="时间视窗"><option value="focus">聚焦区间</option><option value="all">全局总览</option></select></div><span id="extent" class="muted"></span><canvas id="chart" class="chart" aria-label="时间分布"></canvas><input type="range" id="seek" aria-label="记录位置"><div class="row"><input type="search" id="filter" placeholder="筛选记录" aria-label="筛选记录"><span id="count" class="muted"></span></div><div class="log"><table><thead><tr><th>索引</th><th>记录</th><th>开始</th><th>持续</th></tr></thead><tbody id="rows"></tbody></table></div></section></div><section class="evidence"><div class="row"><h2>记录与证据</h2><span id="basis"></span><button id="jump" class="right">跳转到程序记录</button></div><div class="detail"><div><p id="record"></p><pre id="raw"></pre></div><div><p id="location"></p><pre id="source"></pre></div></div></section></main><script>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>算子流水线查看器</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#182438;font:13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif}
+header,.bar,.heading,.ruler{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.bar,.overview{background:white;border-bottom:1px solid #dce2eb;padding:7px 12px}header strong{font-size:15px}header strong:before{content:"≡";display:inline-grid;place-items:center;background:#315add;color:white;border-radius:5px;width:25px;height:25px;margin-right:8px}
+button,select,input,.file{font:inherit;color:inherit;max-width:100%}button,select,input[type=search],.file{border:1px solid #c8d1dc;border-radius:4px;background:white;padding:3px 8px;min-height:27px}button,.file,select,summary{cursor:pointer}button:hover,.file:hover{background:#edf3ff}button:disabled{opacity:.45}.file{margin-left:auto}.file input{display:none}
+h1,h2,p{margin:0}h1{font-size:15px}h2,summary{font-size:13px;font-weight:650}.bar input{width:117px}.muted,#extent,#basis,#location{color:#50627a}.err{background:#fff1ee;color:#923921}.err:not(:empty){padding:5px 12px}
+.overview{display:flex;gap:10px;align-items:center}.overview canvas{height:35px;min-width:0;flex:1;width:0;display:block}.overview span{font-size:11px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,26%);height:calc(100dvh - 125px);min-height:350px}.workspace.closed{grid-template-columns:minmax(0,1fr)}.workspace.closed aside{display:none}.timeline,aside{min-width:0;overflow:auto;background:white}.timeline{display:flex;flex-direction:column}.ruler,.heading,aside section,.controls{padding:8px 12px;border-bottom:1px solid #dee5ee}.heading{justify-content:space-between}.ruler{background:#f5f7fb;font:12px Consolas,monospace}.tracks{min-height:120px;overflow:auto;flex:1}.trackset{display:grid;grid-template-columns:minmax(94px,17%) minmax(0,1fr);align-items:start}.lanes{border-right:1px solid #d4ddea}.lane{height:28px;padding:4px 8px;border-bottom:1px solid #e4e9f0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.lane.group{background:#edf2f9;color:#344963;font-weight:650}
+.chart{width:100%;display:block;touch-action:none;cursor:crosshair}.overview canvas{touch-action:none;cursor:ew-resize}.controls{display:flex;align-items:center;gap:6px}.controls input{min-width:0;flex:1}.log{overflow:auto;max-height:160px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:3px 6px;border-bottom:1px solid #e2e8f0}th{position:sticky;top:0;background:#f1f5fa}tbody tr{cursor:pointer}tr[aria-selected=true]{background:#dceaff}
+aside{border-left:1px solid #cbd5e1}aside section>*+*{margin-top:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 Consolas,monospace;background:#f3f6fa;padding:8px;margin:0;max-height:210px;overflow:auto}mark{display:block;background:#dbeaff;color:#183d75}#buffers{overflow:auto}.chip{width:100%;height:170px;background:#f8fafc}.chip text{font:24px sans-serif;fill:#263441}#record,#basis,#related,#location,#chipnote{overflow-wrap:anywhere}#raw{max-height:145px}.timeline details>summary{padding:4px 12px}
+@media(max-width:720px){.workspace{display:block;height:calc(100dvh - 180px)}.timeline{height:100%}.workspace aside{position:fixed;right:0;top:0;bottom:0;width:min(340px,92vw);z-index:3;box-shadow:-4px 0 18px #15243d33}.bar,header{gap:4px;padding:5px}.bar select{max-width:160px}.file{margin-left:0}.trackset{grid-template-columns:94px minmax(0,1fr)}}
+.lane.group button{display:block;text-align:left;border:0;background:none;font:inherit;width:100%;min-height:0;padding:0}.overview canvas{cursor:grab}#syncLinks button{margin:2px}.bar select{min-width:0}#rangeLabel{color:#694aa4}
+</style></head><body>
+<header><strong>算子流水线</strong><select id="sample" aria-label="样例"><option value="tilelang">TileLang · VecAdd</option><option value="triton">Triton · VecAdd</option><option value="pto950">Ascend 950 · PTO TAdd</option></select><label class="file">打开结果 JSON<input id="open" type="file" accept=".json"></label><button id="save">导出 JSON</button></header>
+<main><div id="error" class="err" role="alert"></div><div class="bar"><select id="timeline" aria-label="时间线"></select><select id="window" aria-label="时间视窗"><option value="focus">聚焦区间</option><option value="all">全局总览</option><option value="custom" disabled>自定视窗</option></select><select id="color" aria-label="事件着色"><option value="pipe">按 Pipe 着色</option><option value="loop">按 Loop 着色</option></select><select id="gesture" aria-label="拖动模式"><option value="pan">平移</option><option value="range">选区</option></select><select id="syncMode" aria-label="同步线"><option value="selected">选中同步线</option><option value="all">所有同步线</option><option value="none">隐藏同步线</option></select><button id="reset">复位</button><input type="search" id="filter" placeholder="筛选记录" aria-label="筛选记录"><button id="details" aria-controls="inspector">事件详情</button></div>
+<div class="overview"><b>总览</b><canvas id="overview" aria-label="全域时间总览"></canvas><span id="domain"></span></div>
+<div class="workspace" id="workspace"><section class="timeline"><div class="heading"><h1 id="title"></h1><span id="target"></span></div><div class="ruler"><b>时间轴</b><span id="extent"></span><span id="rangeLabel"></span></div>
+<div class="tracks"><div class="trackset"><div id="lanes" class="lanes"></div><canvas id="chart" class="chart" aria-label="分组事件泳道"></canvas></div></div>
+<div class="controls"><button id="back" title="上一条">←</button><button id="next" title="下一条">→</button><input type="range" id="seek" aria-label="记录位置"><span id="count"></span></div><details open><summary>记录索引</summary><div class="log"><table><thead><tr><th>索引</th><th>记录</th><th>开始</th><th>持续</th></tr></thead><tbody id="rows"></tbody></table></div></details></section>
+<aside id="inspector"><div class="heading"><h2>事件详情</h2><button id="close" aria-label="收起详情">×</button></div><section><strong id="record"></strong><p id="basis"></p><p id="related"></p><p id="loop"></p><div id="syncLinks"></div></section><section><h2>IR · 源码</h2><p id="location"></p><pre id="source"></pre><button id="jump">跳转到程序记录</button></section><section><h2>原始记录</h2><pre id="raw"></pre></section><section><h2>芯片数据通路</h2><p class="muted" id="chipnote"></p><svg id="chip" class="chip" aria-label="芯片拓扑图"></svg></section><section><h2>缓冲区版本</h2><div id="summary"></div><div id="buffers"></div></section></aside></div></main>
+<script>
 function clockDecimal(value) {
   if (!['number', 'string', 'bigint'].includes(typeof value)) throw Error('invalid clock value');
   const source = String(value).trim();
@@ -780,6 +800,295 @@ function bufferState(graph,selected) {
 }
 
 
+
+function pipelineValue(value) {
+  return Number.isSafeInteger(value) || (typeof value === 'string' && value.trim() !== '');
+}
+
+// HIVM's tile is the induction value inside scf.for, but can be a block index
+// outside it. Recognize the adapter's structured, single-line loop header.
+function pipelineLoopLines(graph) {
+  const loops = new Map();
+  if (graph?.adapter !== 'hivm') return loops;
+  const ownership = mlirOwnership(graph.source);
+  const scopes = [];
+  for (let line = 1, last = graph.source.split('\n').length; line <= last; line++) {
+    const body = ownership.bodyLine(graph.name, line).replace(/"(?:\\.|[^"\\])*"/g, '""');
+    const enclosing = scopes.at(-1);
+    if (enclosing && !/[{}]/.test(body)) loops.set(line, enclosing);
+    for (const brace of body.matchAll(/[{}]/g)) {
+      if (brace[0] === '}') scopes.pop();
+      else {
+        const loop = /^\s*scf\.for\s+%[^=]+\s*=.+\bto\b.+\bstep\b.+$/.test(body.slice(0, brace.index));
+        scopes.push(loop ? line : scopes.at(-1));
+      }
+    }
+  }
+  return loops;
+}
+
+function pipelineBounds(intervals) {
+  let start = Infinity, end = -Infinity;
+  for (const interval of intervals) {
+    start = Math.min(start, interval.start);
+    end = Math.max(end, interval.end);
+  }
+  return start === Infinity ? {start: 0, end: 0} : {start, end};
+}
+
+function pipelineProgramEdges(nodes, endpoints) {
+  const edges = [];
+  for (const [id, toIndex] of endpoints) {
+    if (toIndex == null) continue;
+    const to = nodes.get(id);
+    for (const parent of new Set(to.after)) {
+      const fromIndex = endpoints.get(parent);
+      if (fromIndex == null) continue;
+      const from = nodes.get(parent);
+      if (from.block !== to.block) continue;
+      if (from.stage === 'barrier' || to.stage === 'barrier') {
+        edges.push({fromIndex, toIndex, kind: 'barrier'});
+      } else if (from.stage === 'set_flag' && to.stage === 'wait_flag' &&
+        typeof from.flag === 'string' && from.flag.length && from.flag === to.flag) {
+        edges.push({fromIndex, toIndex, kind: 'flag'});
+      }
+    }
+  }
+  return edges;
+}
+
+function pipelineFlowEdges(flows) {
+  const edges = [];
+  for (const ends of flows.values()) {
+    if (ends.length !== 2) continue;
+    const from = ends.find(e => e.phase === 's'), to = ends.find(e => e.phase === 'f');
+    if (from && to && from.start <= to.start) {
+      edges.push({fromIndex: from.index, toIndex: to.index, kind: 'flag-flow'});
+    }
+  }
+  return edges;
+}
+
+/** Project a validated run. Event identity is (timelineId, index), including
+ * when a capture's storage order differs from its timestamps or record IDs. */
+function projectPipeline(run, timelineId) {
+  const timeline = run.timelines.find(t => t.id === timelineId);
+  if (!timeline) throw Error('Unknown timeline: ' + timelineId);
+  const {kind, unit, records} = timeline;
+  const axis = relativeTimeAxis(records, unit);
+  const links = new Map(run.links.filter(l => l.timeline === timelineId).map(l => [l.index, l]));
+  const nodes = new Map(run.graph?.nodes.map(n => [n.id, n]));
+  const loopLines = pipelineLoopLines(kind === 'program' && run.graph);
+  const groups = new Map(), lanes = new Map(), endpoints = new Map(), flows = new Map();
+  const events = [], activities = [], associated = [];
+  for (const record of records) {
+    const {index, raw} = record;
+    const role = captureRecordRole(timeline, record);
+    const interval = axis.byIndex.get(index);
+    if (role === 'metadata' || !interval) continue;
+    const link = links.get(index);
+    const node = link?.level === 'event' && nodes.get(link.node);
+    let groupKey, groupLabel, laneKey, laneLabel, pipe;
+    if (kind === 'program') {
+      groupKey = node?.block ?? record.block ?? null;
+      groupLabel = groupKey == null ? 'Program' : 'Block ' + groupKey;
+      if (node?.pipe && node.pipe !== 'PIPE_ALL') pipe = node.pipe;
+      laneKey = pipe ?? null;
+      laneLabel = pipe ?? 'Unspecified pipe';
+      if (node?.stage === 'barrier' && node.pipe === 'PIPE_ALL') {
+        laneKey = ['barrier', 'PIPE_ALL'];
+        laneLabel = 'Barrier (PIPE_ALL)';
+      }
+    } else {
+      const device = kind === 'msprof';
+      groupKey = (device ? record.device : record.core) ?? null;
+      groupLabel = groupKey == null ? 'Capture' : (device ? 'Device ' : 'Core ') + groupKey;
+      laneKey = record.lane ?? null;
+      laneLabel = record.lane || 'Capture records';
+      // The simulator names execution units and counter streams alike.
+      const unitName = /^(\w+) \(\w+_instr\)$/.exec(record.lane);
+      if (!device && unitName && role === 'activity') pipe = unitName[1];
+    }
+    const groupId = JSON.stringify([timelineId, kind, groupKey]);
+    const laneId = JSON.stringify([timelineId, kind, groupKey, laneKey]);
+    if (!groups.has(groupId)) groups.set(groupId, {id: groupId, label: groupLabel, lanes: []});
+    if (!lanes.has(laneId)) {
+      const lane = {id: laneId, label: laneLabel};
+      lanes.set(laneId, lane);
+      groups.get(groupId).lanes.push(lane);
+    }
+    const event = {index, laneId, start: interval.start, end: interval.end, label: record.name, role};
+    if (link) event.link = link;
+    if (pipe) event.pipe = pipe;
+    if (node) {
+      event.nodeId = node.id;
+      event.source = {line: node.line};
+      if (run.graph.sourceFile) event.source.file = run.graph.sourceFile;
+      if (node.column != null) event.source.column = node.column;
+      endpoints.set(node.id, endpoints.has(node.id) ? null : index);
+    }
+    const explicit = [raw?.args?.['Loop ID'], raw?.args?.loop_id, raw?.args?.iteration,
+      record.loopId, record.iteration, node?.loopId, node?.iteration].find(pipelineValue);
+    if (explicit !== undefined) event.loop = explicit;
+    else if (node && loopLines.has(node.line) && Number.isSafeInteger(node.tile)) {
+      event.loop = 'scf.for L' + loopLines.get(node.line) + ' / ' + node.tile;
+    }
+    if (kind === 'npusim' && raw?.cat === 'Pipe dependency (flags)' &&
+      ['s', 't', 'f'].includes(raw.ph) && pipelineValue(raw.id)) {
+      const key = JSON.stringify([record.core, raw.scope, raw.cat, raw.id]);
+      if (!flows.has(key)) flows.set(key, []);
+      flows.get(key).push({index, start: event.start, phase: raw.ph});
+    }
+    events.push(event);
+    if (role === 'activity' && interval.duration > 0) {
+      activities.push(event);
+      if (link) associated.push(event);
+    }
+  }
+  const domain = pipelineBounds(axis.byIndex.values());
+  const focus = pipelineBounds(associated.length ? associated : activities.length ? activities : events);
+  const edges = kind === 'program' ? pipelineProgramEdges(nodes, endpoints) : pipelineFlowEdges(flows);
+  return {unit, domain, focus, groups: [...groups.values()], events, edges};
+}
+
+// All times have already been projected relative to the timeline's origin.
+function pipelineClamp(value, lo, hi) {
+  return Math.max(lo, Math.min(value, hi));
+}
+
+function pipelineFocus(domain, focus) {
+  if (!focus) return domain;
+  const lo = pipelineClamp(focus.start, domain.lo, domain.hi);
+  const hi = pipelineClamp(focus.end, lo, domain.hi);
+  return {lo, hi};
+}
+
+function createPipelineState({domain, focus}) {
+  const bounds = {lo: domain.start, hi: domain.end};
+  return {domain: bounds, viewport: pipelineFocus(bounds, focus), range: null, selectedIndex: null};
+}
+
+function pipelineScale({lo, hi}, width) {
+  const span = hi - lo;
+  return {
+    xAt: time => span ? (time - lo) / span * width : width / 2,
+    timeAt: x => {
+      if (x <= 0 || !width) return lo;
+      if (x >= width) return hi;
+      return lo + x / width * span;
+    },
+  };
+}
+
+// Keep the span when a move reaches an edge; do not clamp its ends separately.
+function pipelineWindow(domain, start, span) {
+  if (span >= domain.hi - domain.lo) return domain;
+  if (start <= domain.lo) return {lo: domain.lo, hi: domain.lo + span};
+  if (start >= domain.hi - span) return {lo: domain.hi - span, hi: domain.hi};
+  return {lo: start, hi: start + span};
+}
+
+/** For a drag, supply the pointer-down state and the total CSS-pixel delta. */
+function updatePipelineState(state, action, width) {
+  const {domain, viewport} = state;
+  const {lo, hi} = viewport;
+  const span = hi - lo;
+  if (action.type === 'select') return {...state, selectedIndex: action.index};
+  if (action.type === 'clearRange') return {...state, range: null};
+  if (action.type === 'reset') return {...state, viewport: pipelineFocus(domain, action.focus)};
+  if (!(width > 0) || !Number.isFinite(width)) return state;
+  const {timeAt} = pipelineScale(viewport, width);
+  switch (action.type) {
+    case 'range': {
+      const a = timeAt(action.x0), b = timeAt(action.x1);
+      return {...state, range: {lo: Math.min(a, b), hi: Math.max(a, b)}};
+    }
+    case 'zoom': {
+      if (!(action.factor > 0) || !Number.isFinite(action.factor) || action.factor === 1) return state;
+      const x = pipelineClamp(action.x, 0, width);
+      const anchor = timeAt(x);
+      // At a point focus, zoom-out must still be able to open the window.
+      const quantum = Math.max(Number.MIN_VALUE, Math.abs(anchor) * Number.EPSILON);
+      if (!span && action.factor < 1) return state;
+      const fullSpan = domain.hi - domain.lo;
+      const target = Math.min(fullSpan,
+        Math.max(quantum, (span || fullSpan / width) * action.factor));
+      return {...state, viewport: pipelineWindow(domain, anchor - x / width * target, target)};
+    }
+    case 'pan':
+      return {...state, viewport: pipelineWindow(domain, lo - action.dx / width * span, span)};
+    case 'overview': {
+      const delta = action.dx / width * (domain.hi - domain.lo);
+      if (action.part === 'lo') return {...state, viewport: {lo: pipelineClamp(lo + delta, domain.lo, hi), hi}};
+      if (action.part === 'hi') return {...state, viewport: {lo, hi: pipelineClamp(hi + delta, lo, domain.hi)}};
+      if (action.part === 'body') return {...state, viewport: pipelineWindow(domain, lo + delta, span)};
+      return state;
+    }
+    default:
+      return state;
+  }
+}
+
+function pipelineTicks({lo, hi}, width, unit, xAt) {
+  if (!width) return [];
+  if (hi === lo) return [{value: lo, x: xAt(lo)}];
+  const count = pipelineClamp(Math.floor(width / 80), 1, 100);
+  const raw = Math.max(Number.MIN_VALUE, (hi - lo) / count);
+  const power = Math.max(Number.MIN_VALUE, 10 ** Math.floor(Math.log10(raw)));
+  const multiple = [1, 2, 5, 10].find(n => n * power >= raw);
+  const step = Math.max(unit === 'step' ? 1 : Number.MIN_VALUE, multiple * power);
+  const first = Math.ceil(lo / step);
+  const ticks = [];
+  for (let i = 0; i <= count + 1; i++) {
+    const value = (first + i) * step;
+    if (!Number.isFinite(value) || value > hi) break;
+    if (value >= lo && value !== ticks.at(-1)?.value) ticks.push({value, x: xAt(value)});
+  }
+  return ticks;
+}
+
+function pipelineStrip(interval, viewport, xAt) {
+  if (!interval || interval.hi < viewport.lo || interval.lo > viewport.hi) return null;
+  const x = xAt(Math.max(interval.lo, viewport.lo));
+  return {x, width: xAt(Math.min(interval.hi, viewport.hi)) - x};
+}
+
+/** lanes maps visible lane IDs to {y,height} in local CSS px, including vertical scroll. */
+function pipelineGeometry(projection, state, {width, lanes}) {
+  width = Math.max(0, width);
+  const {viewport, domain} = state;
+  const {xAt, timeAt} = pipelineScale(viewport, width);
+  const bars = [];
+  for (const event of projection.events) {
+    const lane = lanes.get(event.laneId);
+    if (!width || !lane || !(lane.height > 0)) continue;
+    const strip = pipelineStrip({lo: event.start, hi: event.end}, viewport, xAt);
+    if (!strip) continue;
+    const barWidth = Math.min(width, Math.max(1, strip.width));
+    const x = pipelineClamp(strip.x - (barWidth - strip.width) / 2, 0, width - barWidth);
+    bars.push({index: event.index, laneId: event.laneId, x, y: lane.y, width: barWidth, height: lane.height, event});
+  }
+  // Reverse paint order is hit priority, including when projections share one pixel.
+  bars.sort((a, b) => (b.event.end - b.event.start) - (a.event.end - a.event.start) || b.index - a.index);
+  const overview = domain.lo === domain.hi ? {x: 0, width}
+    : pipelineStrip(viewport, domain, pipelineScale(domain, width).xAt);
+  return {
+    bars, ticks: pipelineTicks(viewport, width, projection.unit, xAt),
+    range: pipelineStrip(state.range, viewport, xAt), overview, xAt, timeAt,
+  };
+}
+
+function hitPipelineEvent(bars, x, y) {
+  for (let i = bars.length - 1; i >= 0; i--) {
+    const bar = bars[i];
+    if (x >= bar.x && x <= bar.x + bar.width && y >= bar.y && y < bar.y + bar.height) return bar.index;
+  }
+  return null;
+}
+
+
+
+
 const $=id=>document.getElementById(id);
 const layout=globalThis.document?.querySelector('main').cloneNode(true);
 let run, observer;
@@ -806,6 +1115,8 @@ function prepareView(run){
   const main=layout.cloneNode(true);
   const $=id=>main.querySelector('#'+id);
   let timeline,filtered=[],view,selected;
+  const sessions=new Map();
+  let session,geometry,brush;
   const axes=new Map(run.timelines.map(t=>[t.id,relativeTimeAxis(t.records,t.unit)]));
   const labels={program:'逻辑块内程序顺序 · step',npusim:'NPUSim · µs',msprof:'实机采集 · µs'};
   function element(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
@@ -838,53 +1149,180 @@ function prepareView(run){
    timeline=run.timelines.find(t=>t.id===$('timeline').value);
    const axis=axes.get(timeline?.id);
    $('chart').title=axis?.origin!=null?'时间原点 '+axis.origin+' '+axis.unit:'';
-   selected=undefined;$('window').value='focus';$('filter').value='';filterRecords();
+   if(!timeline){filtered=[];view={records:[]};selected=undefined;show();return}
+   if(!sessions.has(timeline.id)){
+     const projection=projectPipeline(run,timeline.id);
+     sessions.set(timeline.id,{projection,state:createPipelineState(projection),term:'',mode:'focus',collapsed:new Set()});
+   }
+   session=sessions.get(timeline.id);
+   selected=session.state.selectedIndex;$('window').value=session.mode;$('filter').value=session.term;filterRecords();
   }
   function filterRecords(){
    view=timeline?timelineView(timeline,axes.get(timeline.id),run.links,$('filter').value):{records:[]};
    filtered=view.records;
+   if(session)session.term=$('filter').value;
    if(!filtered.some(r=>r.index===selected))selected=view.first;
    show();
   }
+  const palette=['#3477bd','#9a64b2','#248778','#ab6739','#5072ad','#866c38'];
+  function paintEvent(key){
+    if(key==null)return '#8493a6';
+    let hash=0;
+    for(const ch of String(key))hash=(hash*31+ch.charCodeAt(0))>>>0;
+    return palette[hash%palette.length];
+  }
+  function canvas(id,height){
+    const c=$(id),width=c.getBoundingClientRect().width;
+    if(!width)return null;
+    const dpr=window.devicePixelRatio||1;
+    c.style.height=height+'px';c.width=Math.round(width*dpr);c.height=Math.round(height*dpr);
+    const ctx=c.getContext('2d');ctx.scale(c.width/width,c.height/height);
+    ctx.font='11px "Segoe UI",sans-serif';
+    return {c,ctx,width};
+  }
   function plot(){
-   const c=$('chart'),axis=axes.get(timeline?.id),bounds=view[$('window').value];
-   $('extent').textContent=bounds?'相对区间 '+Number(bounds.lo.toFixed(6))+' – '+Number(bounds.hi.toFixed(6))+' '+axis.unit:'无时间区间';
-   const rect=c.getBoundingClientRect();
-   if(!rect.width||!rect.height)return;
-   const dpr=window.devicePixelRatio||1;
-   const w=c.width=Math.max(1,Math.round(rect.width*dpr));
-   const h=c.height=Math.max(1,Math.round(rect.height*dpr));
-   const ctx=c.getContext('2d');
-   c.onclick=null;
-   if(!bounds)return;
-   const {lo,hi}=bounds,rows=filtered.filter(r=>{
-     const span=axis.byIndex.get(r.index);
-     return span && span.end>=lo && span.start<=hi;
-   });
-   const lanes=[...new Set(rows.map(r=>r.lane||r.name))];
-   const scale=n=>(n-lo)/(hi-lo||1)*(w-3*dpr);
-   const hits=[];
-   for(const r of rows){
-     const y=lanes.indexOf(r.lane||r.name)/lanes.length*h;
-     ctx.fillStyle=r.index===selected?'#bf5521':'#397c74';
-     const span=axis.byIndex.get(r.index),x=scale(Math.max(lo,span.start));
-     const width=Math.max(3*dpr,scale(Math.min(hi,span.end))-x),height=Math.max(1,h/lanes.length-dpr);
-     ctx.fillRect(x,y,width,height);
-     hits.push({index:r.index,x,y,width,height});
-   }
-   hits.reverse();
-   c.onclick=ev=>{
-     const box=c.getBoundingClientRect();
-     const x=(ev.clientX-box.left)*w/box.width,y=(ev.clientY-box.top)*h/box.height;
-     const hit=hits.find(b=>x>=b.x && x<b.x+b.width && y>=b.y && y<b.y+b.height);
-     if(hit){selected=hit.index;show()}
-   };
+    if(!session)return;
+    const {projection,state}=session;
+    const {viewport,range}=state;
+    const fmt=n=>Number(n.toFixed(6));
+    const unit=projection.unit;
+    $('extent').textContent=view.focus?'相对区间 '+fmt(viewport.lo)+' – '+fmt(viewport.hi)+' '+unit:'无时间区间';
+    $('rangeLabel').textContent=range?'选区 '+fmt(range.lo)+' – '+fmt(range.hi)+' '+unit:'';
+    $('domain').textContent=fmt(projection.domain.end-projection.domain.start)+' '+unit;
+    const mini=canvas('overview',35);
+    if(mini){
+      const {ctx,width}=mini;
+      const lanes=new Map(projection.events.map(e=>[e.laneId,{y:12,height:14}]));
+      const full=pipelineGeometry(projection,{...state,viewport:state.domain},{width,lanes});
+      brush=pipelineGeometry({...projection,events:[]},state,{width,lanes}).overview;
+      ctx.fillStyle='#edf2f9';ctx.fillRect(0,0,width,35);
+      ctx.fillStyle='#759bc6';
+      for(const b of full.bars)ctx.fillRect(b.x,b.y,b.width,b.height);
+      const {x,width:w}=brush;
+      ctx.fillStyle='#3475d633';ctx.fillRect(x,0,w,35);
+      ctx.strokeStyle='#2964ad';ctx.strokeRect(x,.5,w,34);
+      ctx.fillStyle='#2854a0';ctx.fillRect(Math.max(0,x-4),0,5,7);ctx.fillRect(Math.min(width-5,x+w),28,5,7);
+    }
+    const ids=new Set(filtered.map(r=>r.index));
+    const events=projection.events.filter(e=>ids.has(e.index));
+    const visibleLanes=new Set(events.filter(e=>e.end>=viewport.lo&&e.start<=viewport.hi).map(e=>e.laneId));
+    const rows=[{label:unit}],lanes=new Map();
+    for(const group of projection.groups){
+      const active=group.lanes.filter(l=>visibleLanes.has(l.id));
+      if(!active.length)continue;
+      rows.push({label:group.label,group});
+      if(session.collapsed.has(group.id))continue;
+      for(const lane of active){
+        lanes.set(lane.id,{y:rows.length*28+4,height:20});
+        rows.push({label:lane.label,lane});
+      }
+    }
+    $('lanes').replaceChildren(...rows.map(({label,group,lane})=>{
+      const row=element('div',label);row.className='lane '+(lane?'track':'group');row.title=label;
+      if(group){
+        const open=!session.collapsed.has(group.id),button=element('button',(open?'▾ ':'▸ ')+label);
+        button.setAttribute('aria-expanded',open);
+        button.onclick=()=>{if(open)session.collapsed.add(group.id);else session.collapsed.delete(group.id);plot()};
+        row.replaceChildren(button);
+      }
+      return row;
+    }));
+    const height=28*(rows.length===3?5:rows.length);
+    const surface=canvas('chart',height);
+    if(!surface)return;
+    const {ctx,width}=surface;
+    geometry=pipelineGeometry({...projection,events},state,{width,lanes});
+    rows.forEach((row,i)=>{
+      ctx.fillStyle=row.lane?(i%2?'#fff':'#f8fafc'):'#edf2f9';ctx.fillRect(0,i*28,width,28);
+    });
+    for(const {value,x} of geometry.ticks){
+      ctx.fillStyle='#d9e1eb';ctx.fillRect(x,0,1,height);
+      ctx.fillStyle='#47576d';ctx.fillText(fmt(value),Math.min(width-25,x+3),18);
+    }
+    for(const b of geometry.bars){
+      const {x,y,width:w,height:h,event}=b;
+      ctx.fillStyle=paintEvent(event[$('color').value]);ctx.fillRect(x,y,w,h);
+      if(w>42){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#fff';ctx.fillText(event.label,x+4,y+14);ctx.restore()}
+      if(b.index===selected){ctx.strokeStyle='#182f68';ctx.strokeRect(x+.5,y+.5,Math.max(0,w-1),h-1)}
+    }
+    const bars=new Map(geometry.bars.map(b=>[b.index,b]));
+    const mode=$('syncMode').value;
+    for(const edge of projection.edges){
+      if(mode==='none'||(mode==='selected'&&edge.fromIndex!==selected&&edge.toIndex!==selected))continue;
+      const a=bars.get(edge.fromIndex),b=bars.get(edge.toIndex);
+      if(!a||!b)continue;
+      ctx.beginPath();ctx.moveTo(a.x+a.width/2,a.y+10);ctx.lineTo(b.x+b.width/2,b.y+10);
+      ctx.strokeStyle='#9a394f';ctx.stroke();ctx.fillStyle='#9a394f';ctx.fillRect(b.x+b.width/2-2,b.y+8,4,4);
+    }
+    if(geometry.range){ctx.fillStyle='#8454bc38';ctx.fillRect(geometry.range.x,0,Math.max(1,geometry.range.width),height)}
+  }
+
+  function action(change,width,base=session.state){
+    session.state=updatePipelineState(base,change,width);
+    if(['pan','zoom','overview'].includes(change.type))session.mode=$('window').value='custom';
+    plot();
+  }
+  function bindPointer(id){
+    const c=$(id),overview=id==='overview';
+    let drag;
+    const local=e=>{const box=c.getBoundingClientRect();return {x:e.clientX-box.left,y:e.clientY-box.top,width:box.width}};
+    c.onpointerdown=e=>{
+      if(e.button!==0||drag||!geometry)return;
+      const {x,y}=local(e);
+      let part='body';
+      if(overview){
+        const left=brush.x,right=brush.x+brush.width;
+        if(brush.width<20&&x>=left-10&&x<=right+10){
+          part=y<11?'lo':y>24?'hi':'body';
+        }else if(Math.abs(x-left)<=8)part='lo';
+        else if(Math.abs(x-right)<=8)part='hi';
+        else if(x<left||x>right)return;
+      }
+      drag={id:e.pointerId,x,y,state:session.state,part,range:e.shiftKey||$('gesture').value==='range',moved:false};
+      c.setPointerCapture(e.pointerId);
+    };
+    const move=e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const {x,y,width}=local(e),dx=x-drag.x;
+      if(!drag.moved&&Math.hypot(dx,y-drag.y)<3)return;
+      drag.moved=true;
+      const change=overview?{type:'overview',part:drag.part,dx}:drag.range?{type:'range',x0:drag.x,x1:x}:{type:'pan',dx};
+      action(change,width,drag.state);
+    };
+    c.onpointermove=move;
+    c.onpointerup=e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      move(e);
+      if(!drag.moved&&!overview){
+        const {x,y}=local(e),hit=hitPipelineEvent(geometry.bars,x,y);
+        if(hit!=null){selected=hit;show()}
+      }
+      drag=null;
+    };
+    c.onlostpointercapture=()=>{drag=null};
+    if(!overview)c.addEventListener('wheel',e=>{
+      e.preventDefault();const {x,width}=local(e);
+      action({type:'zoom',x,factor:Math.exp(Math.max(-3,Math.min(3,e.deltaY*.002)))},width);
+    },{passive:false});
   }
   function show(){
+   if(session)session.state=updatePipelineState(session.state,{type:'select',index:selected??null},0);
    const cursor=filtered.findIndex(r=>r.index===selected);
    const r=filtered[cursor],graph=run.graph,link=run.links.find(l=>l.timeline===timeline?.id&&l.index===r?.index);
    const candidates=link?.level==='stage'?graph.nodes.filter(n=>n.stage===link.stage):[];
    const n=link?.level==='event'?graph.nodes.find(n=>n.id===link.node):candidates.length===1?candidates[0]:null;
+   const upstream=n?.after||[],downstream=n?graph.nodes.filter(other=>other.after?.includes(n.id)).map(other=>other.id):[];
+   $('related').textContent=n?'程序依赖 · 上游 '+(upstream.join(', ')||'无')+' · 下游 '+(downstream.join(', ')||'无'):'无事件级依赖证据';
+   const event=session?.projection.events.find(e=>e.index===selected);
+   $('loop').textContent=event?.loop!=null?'Loop · '+event.loop:'当前记录无 Loop 迭代证据';
+   const edges=session?.projection.edges.filter(e=>e.fromIndex===selected||e.toIndex===selected)||[];
+   $('syncLinks').replaceChildren(...edges.map(edge=>{
+     const other=edge.fromIndex===selected?edge.toIndex:edge.fromIndex;
+     const button=element('button',edge.kind+' · #'+edge.fromIndex+' → #'+edge.toIndex);
+     button.onclick=()=>{choose(other)};
+     return button;
+   }));
+   if(!edges.length)$('syncLinks').textContent='当前记录无同步边证据';
    $('rows').replaceChildren();const start=Math.max(0,cursor-8),end=Math.min(filtered.length,start+65);
    for(let j=start;j<end;j++){
      const item=filtered[j],tr=element('tr','');tr.setAttribute('aria-selected',j===cursor);tr.tabIndex=0;
@@ -898,14 +1336,14 @@ function prepareView(run){
    $('raw').textContent=JSON.stringify(r?.raw||n||r||{},null,2);
    $('location').textContent=n?graph.sourceFile+' · L'+n.line:link?.level==='kernel'?'内核 '+graph.name:'无源码关联';
    $('source').replaceChildren();if(n){const lines=graph.source.split(/\r?\n/);for(let i=Math.max(1,n.line-2);i<=Math.min(lines.length,n.line+2);i++)$('source').append(element(i===n.line?'mark':'span',i+'  '+lines[i-1]+'\n'))}
-   $('jump').disabled=!n||timeline.kind==='program';$('jump').onclick=()=>{const l=run.links.find(l=>l.timeline==='program'&&l.node===n.id);if(l){$('timeline').value='program';selectTimeline();selected=l.index;show()}};
+   $('jump').disabled=!n||timeline.kind==='program';$('jump').onclick=()=>{const l=run.links.find(l=>l.timeline==='program'&&l.node===n.id);if(l){$('timeline').value='program';selectTimeline();choose(l.index)}};
    const ranges=n?.writes?.map(w=>w.base+' ['+w.start+', '+(w.start+w.size)+') B')||[];
    $('summary').textContent=link?.level==='event'&&ranges.length?'程序写入 · '+ranges.join('，'):link?.level==='stage'?'阶段高亮 · 记录未证明缓冲区就绪':link?.level==='kernel'?'内核区间 · 无逐事件内存状态':'';
    if(candidates.length>1){
      $('location').textContent=graph.sourceFile+' · 阶段候选';
      for(const candidate of candidates){
        const b=element('button','L'+candidate.line+' · '+candidate.stage);
-       b.onclick=()=>{const l=run.links.find(l=>l.timeline==='program'&&l.node===candidate.id);$('timeline').value='program';selectTimeline();selected=l.index;show()};
+       b.onclick=()=>{const l=run.links.find(l=>l.timeline==='program'&&l.node===candidate.id);$('timeline').value='program';selectTimeline();choose(l.index)};
        $('source').append(b);
      }
    }
@@ -927,12 +1365,36 @@ function prepareView(run){
      pane.append(table);
    }
   }
-  $('timeline').onchange=selectTimeline;$('filter').oninput=filterRecords;$('window').onchange=plot;
+  $('timeline').onchange=selectTimeline;$('filter').oninput=filterRecords;$('window').onchange=()=>{
+    session.mode=$('window').value;
+    action({type:'reset',focus:session.mode==='focus'?session.projection.focus:undefined},0);
+  };
+  function choose(index){
+    selected=index;
+    if(!filtered.some(r=>r.index===index)){$('filter').value='';filterRecords()}
+    else show();
+  }
+  $('reset').onclick=()=>{
+    $('window').value=session.mode='focus';
+    session.state=updatePipelineState(session.state,{type:'clearRange'},0);
+    action({type:'reset',focus:session.projection.focus},0);
+  };
+  bindPointer('overview');bindPointer('chart');
+  $('syncMode').onchange=plot;
   function seek(position){if(filtered[position]){selected=filtered[position].index;show()}}
   $('seek').oninput=()=>seek(Number($('seek').value));
   $('back').onclick=()=>seek(Number($('seek').value)-1);
   $('next').onclick=()=>seek(Number($('seek').value)+1);
+  function toggleDetails(open){
+    $('workspace').classList.toggle('closed',!open);
+    $('details').setAttribute('aria-expanded',String(open));
+    plot();
+  }
+  $('details').onclick=()=>toggleDetails($('workspace').classList.contains('closed'));
+  $('close').onclick=()=>{toggleDetails(false);$('details').focus()};
+  $('color').onchange=plot;
   initialize();
+  toggleDetails(!matchMedia('(max-width:720px)').matches);
   return {main,plot};
 }
 
@@ -966,4 +1428,4 @@ loadRun(SAMPLES.tilelang);
 }
 
 
-</script></html>
+</script></body></html>

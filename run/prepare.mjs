@@ -57,7 +57,9 @@ html=html.replace('/*__MODEL__*/',()=>[
 html=html.replace('/*__VIEW__*/',()=>[
   inlineModule('routes.mjs'),
   inlineModule('replay.mjs',['model.mjs']),
-  inlineModule('viewer.js',['time-axis.mjs'])
+  inlineModule('pipeline-data.mjs',['time-axis.mjs','mlir-ownership.mjs']),
+  inlineModule('pipeline-viewport.mjs'),
+  inlineModule('viewer.js',['time-axis.mjs','pipeline-data.mjs','pipeline-viewport.mjs'])
 ].join('\n'));
 writeFileSync(process.env.OPV_HTML_OUTPUT || path(root,'index.html'),html);
 
