@@ -21,7 +21,7 @@ function generic(source, path, opt) {
   }
   throw Error(path+':1:1: supply --opt /path/to/bishengir-opt for this source digest');
 }
-function parse(text) {
+function parse(text,entry) {
   const locations = new Map([...text.matchAll(/(#loc\d*) = loc\("[^"]+":(\d+):(\d+)\)/g)].map(m=>[m[1],[+m[2],+m[3]]]));
   const maps = new Map([...text.matchAll(/(#map\d*) = affine_map<\(\)\[.*?\] -> \(([^)]+)\)>/g)].map(m=>[m[1],m[2]]));
   const stack=[], roots=[];
@@ -40,8 +40,13 @@ function parse(text) {
     (parent?.alternate || parent?.children || roots).push(node);
     if(line.endsWith('({')) stack.push(node);
   }
-  if(stack.length || roots.length!==1 || roots[0].children.length!==1) throw Error('Expected one module with one function');
-  return {func:roots[0].children[0],maps};
+  const funcs=roots[0]?.children.filter(n=>n.op==='func.func' && n.args && (!entry || genericSymbol(n)===entry));
+  if(stack.length || roots.length!==1 || funcs?.length!==1) throw Error('Expected one defined entry function');
+  return {func:funcs[0],maps};
+}
+function genericSymbol(func){
+  const raw=match(func.attrs,/sym_name = "((?:\\.|[^"\\])*)"/);
+  return raw?.replace(/\\([a-fA-F0-9]{2}|.)/g,(_,c)=>c.length===2 ? String.fromCharCode(parseInt(c,16)) : c);
 }
 function affine(expr, values) {
   const parts=expr.trim().split(' ');
@@ -51,29 +56,41 @@ function affine(expr, values) {
   return NaN;
 }
 export function hivm({bytes,path,options}) {
-  const {func,maps}=parse(generic(bytes,path,options.opt));
+  const {func,maps}=parse(generic(bytes,path,options.opt),options.entry);
   const source=bytes.toString('utf8'), nodes=[], grid=options.grid;
   const fail=(n,msg)=>{throw Error(path+':'+(n.loc||[1,1]).join(':')+': '+msg)};
   if(!Array.isArray(grid)||grid.length!==3||grid.some(x=>!Number.isSafeInteger(x)||x<1)) fail(func,'three positive logical grid dimensions required');
   const blocks=options.blocks;
   if(!Number.isSafeInteger(blocks)||blocks<1||blocks>65536||grid.reduce((a,b)=>a*b)>65536) fail(func,'bounded physical block count and logical grid required');
   const env=new Map(), flags=new Map(), written=new Map(), pipes=new Map();
-  let block,iteration,tile;
+  const allocations=[],allocationIds=new Map();
+  let block,iteration,tile,fence;
+  function allocated(range){
+    const {space,base,start,size}=range;
+    const key=JSON.stringify([block,space,base,start,size]);
+    if(!allocationIds.has(key)){
+      allocationIds.set(key,allocations.length);
+      allocations.push({block,space,base,start,size});
+    }
+    return {...range,allocation:allocationIds.get(key)};
+  }
   function visit(n) {
     const {op,attrs}=n, a=n.inputs.map(id=>{if(!env.has(id)) fail(n,'unresolved '+id);return env.get(id)});
     let value;
     const field=(re)=>{const s=match(attrs,re); if(s===undefined) fail(n,'unsupported attributes '+attrs); return s};
     const scalar=(i)=>{if(!Number.isFinite(a[i])) fail(n,'unknown scalar operand '+i);return a[i]};
     function event(stage,reads=[],writes=[],additional={}) {
-      for(const r of [...reads,...writes]) if(!r||!Number.isSafeInteger(r.start)||!Number.isSafeInteger(r.size)||r.size<0||r.start<0||r.start+r.size>r.limit) fail(n,'range exceeds bound or is unresolved');
+      for(const r of [...reads,...writes]) if(!r||!Number.isSafeInteger(r.start)||!Number.isSafeInteger(r.size)||r.size<0||r.start<allocations[r.allocation].start||r.start+r.size>r.limit)
+        fail(n,'range exceeds bound at n'+nodes.length+' block '+block+' '+r?.space+'/'+r?.base+' ['+r?.start+', '+(r?.start+r?.size)+')');
       const pipe=additional.pipe||({load:'PIPE_MTE2',store:'PIPE_MTE3',vadd:'PIPE_V',vbrc:'PIPE_V'})[stage];
       const pred=new Set(),id='n'+nodes.length;
+      if(fence)pred.add(fence);
       if(pipe && pipes.has(pipe)) pred.add(pipes.get(pipe));
-      for(const r of reads) if(r.space==='ub' && r.size){
+      for(const r of reads) if(r.size){
         const producers=(written.get(r.base)||[]).filter(x=>x.start<r.start+r.size && r.start<x.end);
         let pos=r.start;
-        for(const p of producers.sort((a,b)=>a.start-b.start)){if(p.start>pos) fail(n,'UB read before definition');pos=Math.max(pos,p.end);pred.add(p.id)}
-        if(pos<r.start+r.size) fail(n,'UB read before definition');
+        for(const p of producers.sort((a,b)=>a.start-b.start)){if(r.space==='ub' && p.start>pos) fail(n,'UB read before definition');pos=Math.max(pos,p.end);pred.add(p.id)}
+        if(r.space==='ub' && pos<r.start+r.size) fail(n,'UB read before definition');
       }
       for(const w of writes) if(w.size){
         const old=written.get(w.base)||[], next=[],end=w.start+w.size;
@@ -88,7 +105,7 @@ export function hivm({bytes,path,options}) {
         const roles={'%arg3':'A','%arg4':'B','%arg5':'C'};
         node.value=stage==='load'?roles[reads[0].base]||reads[0].base:stage==='vadd'?'C':stage==='store'?roles[writes[0].base]||writes[0].base:'padding';
       }
-      nodes.push(node); if(pipe)pipes.set(pipe,id); return node;
+      nodes.push(node); if(pipe && pipe!=='PIPE_ALL')pipes.set(pipe,id); return node;
     }
     if(op==='arith.constant') value=Number(field(/value = ([-+.\deE]+)/));
     else if(op==='arith.muli') value=scalar(0)*scalar(1);
@@ -112,7 +129,7 @@ export function hivm({bytes,path,options}) {
       const elems=Number(field(/-> memref<(\d+)xf32, #hivm.address_space<ub>>/));
       if(a.length>1 && iteration===null) fail(n,'multi-buffer selector unresolved');
       const start=scalar((iteration||0)%a.length);
-      value={space:'ub',base:'UB/block'+block,start,size:elems*4,limit:start+elems*4,bankOffsets:a};
+      value=allocated({space:'ub',base:'UB/block'+block,start,size:elems*4,limit:start+elems*4,bankOffsets:a});
     } else if(op==='memref.subview'||op==='memref.reinterpret_cast'){
       let cursor=1; const dim=key=>{const s=field(new RegExp('static_'+key+' = array<i64: (-?\\d+)>'));return s==='-9223372036854775808'?scalar(cursor++):+s};
       const offset=dim('offsets'),size=dim('sizes'),stride=dim('strides');
@@ -136,24 +153,25 @@ export function hivm({bytes,path,options}) {
       else {if(!flags.has(key))fail(n,'missing set '+key);e.after=[...new Set([...e.after,flags.get(key)])];flags.delete(key)}
     } else if(op==='hivm.hir.pipe_barrier'){
       const pipe=field(/pipe = #hivm.pipe<(\w+)>/), prior=[...pipes.values()];
-      const e=event('barrier',[],[],{pipe});if(pipe==='PIPE_ALL') {e.after=[...new Set(prior)];for(const p of pipes.keys())pipes.set(p,e.id)}
+      const e=event('barrier',[],[],{pipe});
+      if(pipe==='PIPE_ALL'){e.after=[...new Set([...e.after,...prior])];fence=e.id}
     } else if(!['func.return','scf.yield','hivm.hir.set_mask_norm','hivm.hir.set_ffts_base_addr','annotation.mark'].includes(op)) fail(n,'unsupported '+op);
     if(n.result){if(value===undefined||typeof value==='number'&&!Number.isFinite(value))fail(n,'unresolved '+op);env.set(n.result,value)}
   }
   for(block=0;block<blocks;block++){
-    iteration=null;tile=block;flags.clear();pipes.clear();written.clear();env.clear();
+    iteration=null;tile=block;fence=null;flags.clear();pipes.clear();written.clear();env.clear();
     for(const [arg,type] of func.args){
       const idx=Number(arg.slice(4));
       if(type.includes('xf32')){
         const len=options.elements;
         if(!Number.isSafeInteger(len)||len<1)fail(func,'GM allocation length --elements required');
-        env.set(arg,{base:arg,space:'gm',start:0,size:4*len,limit:4*len});
+        env.set(arg,allocated({base:arg,space:'gm',start:0,size:4*len,limit:4*len}));
       }else env.set(arg,idx>=6?grid[idx-6]:null);
     }
     func.children.forEach(visit);
     if(flags.size)fail(func,'unconsumed flags');
   }
-  return {name:match(func.attrs,/sym_name = "([^"]+)"/),source,nodes,
+  return {name:genericSymbol(func),source,nodes,allocations,
     capabilities:{physicalRanges:true,representativeRoutes:true}};
 }
 

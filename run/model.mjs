@@ -1,5 +1,6 @@
 import {HARDWARE} from './hardware.mjs';
 import {validateCorrelation} from './correlation.mjs';
+import {mlirOwnership} from './mlir-ownership.mjs';
 export const format='operator-run/1';
 function check(condition,message){if(!condition)throw Error(message)}
 const text=x=>typeof x==='string' && x.length>0;
@@ -101,12 +102,13 @@ function replaceRange(slots,range,replace){
   if(cursor<range.end)next.push(replace(null,cursor,range.end));
   return [...next,...slots.filter(slot=>slot.start>=range.end)];
 }
+// A validated graph with only block-local edges can replay one block independently.
+const replayBlocks=new WeakMap();
 export function replayMemory(graph,selected){
   const allocations=new Map(), processed=new Map(), blocks=new Map();
-  const gmOutputs=new Set(graph.nodes.flatMap(node=>node.writes
-    .filter(access=>access.space==='gm' && access.size).map(access=>access.base)));
-  const fail=(node,message)=>check(false,message+' at '+nodeLocation(graph,node));
-  for(const node of graph.nodes){
+  const fail=(node,message)=>check(false,message+' at '+nodeLocation(graph,node)+' block '+(node.block??'unspecified'));
+  const sequence=selected && replayBlocks.get(graph)?.get(selected.block??null);
+  for(const node of sequence || graph.nodes){
     const block=node.block ?? null;
     if(!blocks.has(block))blocks.set(block,{tails:new Map(),signals:new Map()});
     const {tails,signals}=blocks.get(block);
@@ -130,25 +132,28 @@ export function replayMemory(graph,selected){
       version.readyLine??=node.line;
     };
     const pipeTail=tails.get(node.pipe);
+    const fence=blocks.get(block).fence;
+    if(fence && !dependencies.has(fence))fail(node,'missing barrier dependency on '+fence);
     if(pipeTail && !dependencies.has(pipeTail))fail(node,'missing pipeline dependency on '+pipeTail);
     const accessRange=(access)=>({...access,end:access.start+access.size});
     const describe=(access)=>access.space+'/'+access.base+' ['+access.start+', '+access.end+')';
     for(const access of node.reads.filter(access=>access.size)){
       const range=accessRange(access),key=memoryKey(node,access);
       const slots=allocations.get(key) || [];
-      const implicitInput=access.space==='gm' && !gmOutputs.has(access.base);
+      const implicitInput=access.space==='gm';
       let cursor=range.start;
       for(const slot of slots.filter(slot=>intersection(slot,range))){
         if(slot.start>cursor && !implicitInput)fail(node,'uninitialized read '+describe(range));
-        requireAccess(slot.latest,describe(range),'read');
+        if(!slot.latest?.entry)requireAccess(slot.latest,describe({...range,
+          start:Math.max(range.start,slot.start),end:Math.min(range.end,slot.end)}),'read');
         cursor=Math.max(cursor,slot.end);
       }
       if(cursor<range.end && !implicitInput)fail(node,'uninitialized read '+describe(range));
-      if(implicitInput)continue;
-      allocations.set(key,replaceRange(slots,range,(slot,start,end)=>({
-        ...slot,space:access.space,base:access.base,block,start,end,
-        readers:[...(slot?.readers || []),node.id],
-      })));
+      allocations.set(key,replaceRange(slots,range,(slot,start,end)=>{
+        const entry=slot || {latest:{entry:true,value:access.base,completions:[]},versions:[],previous:[]};
+        return {...entry,space:access.space,base:access.base,block,start,end,
+          readers:[...(slot?.readers || []),node.id]};
+      }));
     }
     const writes=[];
     for(const access of node.writes.filter(access=>access.size)){
@@ -158,13 +163,13 @@ export function replayMemory(graph,selected){
       allocations.set(key,replaceRange(slots,range,(slot,start,end)=>{
         const prior=slot?.latest;
         if(prior?.writer===node.id)fail(node,'overlapping writes '+describe(range));
-        requireAccess(prior,describe(range),'overwrite');
+        if(!prior?.entry)requireAccess(prior,describe(range),'overwrite');
         for(const reader of slot?.readers || []){
           if(reader!==node.id)requireAccess(processed.get(reader).execution,describe(range),'reuse after reader');
         }
         return {space:access.space,base:access.base,block,start,end,latest:version,
-          versions:[...(slot?.versions || []),version],readers:[],
-          previous:prior ? [prior.value+'@'+prior.writer] : []};
+          versions:[...(prior?.entry ? [prior] : slot?.versions || []),version],readers:[],
+          previous:prior ? [prior.entry ? prior.value : prior.value+'@'+prior.writer] : []};
       }));
       writes.push(version);
     }
@@ -199,11 +204,11 @@ export function replayMemory(graph,selected){
         for(const tail of tails.values()){
           if(!dependencies.has(tail))fail(node,'missing barrier dependency on '+tail);
         }
-        for(const pipe of tails.keys())tails.set(pipe,node.id);
+        blocks.get(block).fence=node.id;
       }
       completePrior(dependencies,node.pipe);
     }
-    if(node.pipe)tails.set(node.pipe,node.id);
+    if(node.pipe && node.pipe!=='PIPE_ALL')tails.set(node.pipe,node.id);
     processed.set(node.id,{node,execution,writes});
     if(node.id===selected?.id)break;
   }
@@ -217,10 +222,11 @@ export function replayMemory(graph,selected){
   for(const slots of allocations.values()){
     for(const {space,base,block,start,end,latest,versions,previous} of slots){
       if(!latest || block!==(selected.block ?? null))continue;
-      const snapshot=version=>version && {value:version.value,writer:version.writer,line:version.line,readyLine:version.readyLine};
+      const snapshot=version=>version && (version.entry ? {entry:true,value:version.value} :
+        {value:version.value,writer:version.writer,line:version.line,readyLine:version.readyLine});
       result.push({space,base,start,end,...snapshot(latest),previous:[...previous],
-        committed:snapshot(versions.slice().reverse().find(version=>version.completions.length)),
-        pending:latest.completions.length ? undefined : snapshot(latest)});
+        committed:snapshot(latest.entry ? latest : versions.findLast(version=>version.entry || version.completions.length)),
+        pending:latest.entry || latest.completions.length ? undefined : snapshot(latest)});
     }
   }
   return result.sort((a,b)=>a.space.localeCompare(b.space)||a.base.localeCompare(b.base)||a.start-b.start);
@@ -243,29 +249,49 @@ export function validate(run){
     }
     compatible(graph.identity,graph.identity);
     const source=graph.source.split('\n'),lines=source.length;
-    const owners=[];
-    let symbol;
-    for(const line of source){
-      const match=line.match(/^\s*func\.func\s+@([\w.$-]+)\s*\(/);
-      if(match)symbol=match[1];
-      owners.push(symbol);
+    const owners=['hivm','pto-stage'].includes(graph.adapter) && mlirOwnership(graph.source);
+    const blockNodes=new Map();
+    let isolated=true;
+    const capacity=space=>hardware.units.find(unit=>unit.id===(space==='ub'?'ub0':space))?.capacityBytes;
+    if(graph.allocations!==undefined){
+      check(Array.isArray(graph.allocations),'invalid allocations');
+      for(const a of graph.allocations){
+        check(a && text(a.base) && [a.start,a.size,a.start+a.size].every(Number.isSafeInteger) &&
+          a.start>=0 && a.size>=0 && a.start+a.size<=(capacity(a.space)??Infinity),
+          'invalid allocation '+JSON.stringify(a));
+      }
     }
+    replayBlocks.delete(graph);
     const logicalProducers=new Map();
     for(const n of graph.nodes){
       check(text(n.id)&&!nodes.has(n.id)&&text(n.stage)&&Number.isInteger(n.line)&&n.line>0&&n.line<=lines,'invalid node/source anchor');
-      if(['hivm','pto-stage'].includes(graph.adapter))check(owners[n.line-1]===graph.name,'kernel mismatch: source anchor '+n.line);
       const at=nodeLocation(graph,n);
+      if(owners)check(owners.owner(n.line,n.column??(source[n.line-1].search(/\S/)+1))===graph.name,
+        'kernel mismatch: source anchor '+at+' block '+(n.block??'unspecified'));
       check(Array.isArray(n.after)&&n.after.every(id=>nodes.has(id)),'invalid dependency at '+at);
+      const block=n.block??null;
+      if(!blockNodes.has(block))blockNodes.set(block,[]);
+      blockNodes.get(block).push(n);
+      if(n.after.some(id=>(nodes.get(id).block??null)!==block))isolated=false;
       for(const key of ['coreType','pipe'])check(n[key]===undefined || text(n[key]),'invalid '+key+' at '+at);
       const kind=Object.hasOwn(stageKinds,n.stage) ? stageKinds[n.stage] : undefined;
       check(n.kind===undefined || ['transfer','compute','sync','control'].includes(n.kind)
         && (!kind || n.kind===kind),'invalid node kind at '+at);
       for(const list of [n.reads,n.writes]){
         check(Array.isArray(list),'missing memory accesses at '+at);
-        for(const r of list)check(r && (r.space==='ub' ? Object.hasOwn(hardware.views.cv.memories,'ub0') :
+        for(const r of list){
+          const where=at+' block '+(block??'unspecified')+' '+r?.space+'/'+r?.base+' ['+r?.start+', '+(r?.start+r?.size)+')';
+          check(r && (r.space==='ub' ? Object.hasOwn(hardware.views.cv.memories,'ub0') :
           Object.hasOwn(hardware.views.cv.memories,r.space))&&text(r.base)&&
           [r.start,r.size,r.limit].every(Number.isSafeInteger)&&r.start>=0&&r.size>=0&&
-          r.start+r.size<=r.limit,'invalid range at '+at);
+          r.start+r.size<=r.limit && r.start+r.size<=(capacity(r.space)??Infinity),'invalid range at '+where);
+          if(graph.allocations!==undefined || r.allocation!==undefined){
+            const a=graph.allocations?.[r.allocation];
+            check(Number.isSafeInteger(r.allocation) && a && a.space===r.space && a.base===r.base &&
+              (a.block??null)===block && a.start<=r.start && r.start+r.size<=a.start+a.size,
+              'outside allocation at '+where);
+          }
+        }
       }
       if((n.kind ?? kind)==='sync'){
         check(!n.reads.length && !n.writes.length,'unexpected sync memory accesses at '+at);
@@ -288,6 +314,7 @@ export function validate(run){
       nodes.set(n.id,n);
     }
     replayMemory(graph);
+    if(isolated)replayBlocks.set(graph,blockNodes);
   }
   for(const t of run.timelines){
     check(text(t.id)&&!timelines.has(t.id)&&Array.isArray(t.records)&&['npusim','msprof','program'].includes(t.kind),'invalid timeline');
@@ -300,9 +327,13 @@ export function validate(run){
     }
     timelines.set(t.id,{t,records});
   }
+  const linked=new Set();
   for(const l of run.links){
     const target=timelines.get(l.timeline),r=target?.records.get(l.index);
     check(graph && r,'missing link endpoint');
+    const key=JSON.stringify([l.timeline,l.index]);
+    check(!linked.has(key),'duplicate link '+key);
+    linked.add(key);
     if(target.t.kind!=='program'){
       validateCorrelation(graph,target.t,r,l);
       continue;

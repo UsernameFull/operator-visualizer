@@ -5,6 +5,8 @@ import test from 'node:test';
 import {lower} from './cli.mjs';
 import {empty, program, validate} from './model.mjs';
 import {bufferState} from './replay.mjs';
+import {mlirOwnership} from './mlir-ownership.mjs';
+import {pto} from './pto.mjs';
 
 const read = name => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
 const archived = name => read('results/' + name + '.json');
@@ -200,4 +202,85 @@ test('validates an AIC transfer to L1 using the catalog lane and actual memory s
   graph.nodes.length = 2;
   assert.doesNotThrow(() => program(graph,'ascend-a3'));
   assert.equal(bufferState(graph,load).find(s => s.space==='l1').pending.writer,load.id);
+});
+
+test('GM entry reads survive a synchronized partial overwrite, including pending old bytes',()=>{
+  const graph=overlaps();
+  const gm={space:'gm',base:'shared',start:0,size:16,limit:16};
+  const node=(id,stage,pipe,reads,writes,after)=>({id,line:1,stage,pipe,reads,writes,after});
+  graph.nodes=[
+    node('first','inspect','R',[gm],[],[]),
+    node('fence','barrier','PIPE_ALL',[],[],['first']),
+    node('patch','fill','W',[],[{...gm,start:8,size:8}],['fence']),
+    node('flush','barrier','PIPE_ALL',[],[],['patch']),
+    node('follow','inspect','R',[gm],[],['flush'])
+  ];
+  program(graph,'ascend-a3');
+  const [original,patch]=bufferState(graph,graph.nodes[2]);
+  assert.deepEqual([original.start,original.end,original.committed.entry],[0,8,true]);
+  assert.deepEqual([patch.start,patch.end,patch.committed.entry,patch.pending.writer],[8,16,true,'patch']);
+  assert.equal(bufferState(graph,graph.nodes[4])[1].committed.writer,'patch');
+  graph.nodes.splice(3,1);
+  graph.nodes[3].after=['patch'];
+  assert.throws(()=>program(graph,'ascend-a3'),/unsynchronized read gm\/shared/);
+});
+
+test('PIPE_ALL orders consecutive fences and the first operation on a new pipe',()=>{
+  const graph=overlaps();
+  graph.nodes.push({id:'again',line:4,stage:'barrier',pipe:'PIPE_ALL',after:['ready'],reads:[],writes:[]},
+    {id:'other',line:4,stage:'work',pipe:'NEW',after:['again'],reads:[],writes:[]});
+  program(graph,'ascend-a3');
+  graph.nodes.at(-1).after=['ready'];
+  assert.throws(()=>program(graph,'ascend-a3'),/missing barrier dependency on again/);
+  graph.nodes.at(-2).after=['patch'];
+  assert.throws(()=>program(graph,'ascend-a3'),/missing barrier dependency on ready/);
+});
+
+test('checks instantiated GM and UB allocations independently of an inflated access limit',()=>{
+  const file=fileURLToPath(new URL('evidence/triton/graph-sync.mlir',import.meta.url));
+  for(const space of ['gm','ub']){
+    const run=lower('hivm',file,read('evidence/triton/graph.json'));
+    const load=run.graph.nodes.find(n=>n.stage==='load');
+    const r=[...load.reads,...load.writes].find(r=>r.space===space);
+    const allocation=run.graph.allocations[r.allocation];
+    r.start=allocation.start+allocation.size;
+    r.limit=r.start+r.size;
+    assert.throws(()=>validate(run),/outside allocation at .*block 0/);
+  }
+  const graph=overlaps(),r=graph.nodes[1].writes[0];
+  r.start=196604;r.limit=r.start+r.size;
+  assert.throws(()=>program(graph,'ascend-a3'),/invalid range at .*ub\/same \[196604, 196620\)/);
+});
+
+test('links retain timeline identity and reject duplicate original indexes',()=>{
+  const run=archived('tilelang');
+  run.links.push({...run.links[0]});
+  assert.throws(()=>validate(run),/duplicate link \["program",0\]/);
+});
+
+test('GM entry reads in another logical block do not infer a writer from array order',()=>{
+  const graph=overlaps(),gm=graph.nodes[0].writes[0];
+  graph.nodes=[{...graph.nodes[0],block:0},{...graph.nodes[0],id:'observe',block:1,
+    reads:[gm],writes:[],after:[]}];
+  program(graph,'ascend-a3');
+  const [slot]=bufferState(graph,graph.nodes[1]);
+  assert.deepEqual(slot.committed,{entry:true,value:gm.base});
+});
+
+test('shared MLIR ownership bounds declarations, nested regions and quoted multiline PTO entries',()=>{
+  const source=['func.func private @decl()', 'func.func private @"a\\22b"(',
+    '%arg: i32 {attr = "}"}',') attributes { nested = { note = "{" } } {',
+    '  scf.if %cond { // }','  }', '  %a = pto.alloc_tile','  %b = pto.alloc_tile',
+    '  pto.tload ins(%a : t) outs(%b : t)','}', 'func.func @other() {', '  return','}'].join('\n');
+  const owners=mlirOwnership(source);
+  assert.equal(owners.owner(1,1),undefined);
+  assert.equal(owners.owner(9,3),'a"b');
+  assert.equal(owners.owner(10,1),undefined);
+  assert.equal(owners.owner(12,3),'other');
+  const graph=pto({bytes:Buffer.from(source),path:'nested.pto',options:{entry:'a"b'}});
+  assert.deepEqual(graph.nodes.map(n=>[n.line,n.column]),[[9,3]]);
+  graph.identity=overlaps().identity;graph.adapter='pto-stage';
+  program(graph,'ascend-a3');
+  graph.nodes[0].line=12;
+  assert.throws(()=>program(graph,'ascend-a3'),/kernel mismatch.*12:3/);
 });
