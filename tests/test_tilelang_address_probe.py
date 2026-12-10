@@ -58,35 +58,43 @@ class AddressProbeTest(unittest.TestCase):
                 csv_path.write_text(header + block0 + block1)
                 self.assertEqual(uniform_readback(csv_path, sites, 2), expected)
 
-    def test_shipped_l1_inference_reproduces_from_archived_probe_and_readback(self):
-        root = ROOT / "examples/tilelang_flash_attention/profiles"
-        run = root / "address-run"
-        source = json.loads((root / "profile.json").read_bytes())
-        profile = json.loads((run / "profile.json").read_bytes())
-        coverage = json.loads((run / "coverage.json").read_bytes())
-        recorded = {ev["seq"]: (ev.pop("operandAddresses"), ev.pop("memoryInference"), ev["memoryOperands"])
-                    for ev in profile["simTrace"] if "operandAddresses" in ev}
-        for ev in profile["simTrace"]:
-            if ev["seq"] in recorded:
-                ev["memoryOperands"] = dict(reads=[], writes=[])
-        blocks = coverage["alignmentScope"]["blocks"]
-        lines, plans, original, _, size = make_program(source, source["compilerDump"]["irTextLines"],
-                                                       site_list(source), blocks)
-        line_table = profile["compilerDump"]["lineTableSource"]
-        self.assertEqual(hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(), line_table["mlirSha256"])
-        self.assertEqual(coverage["binarySha256"], line_table["profiledBinarySha256"])
-        words = (ROOT / "tests/fixtures/tilelang-probe/readback.txt").read_text().split()
+    def test_l1_inference_reproduces_from_mte2_intervals_and_probe_readback(self):
+        root = ROOT / "tests/fixtures/tilelang-probe"
+        source = json.loads((ROOT / "examples/tilelang_flash_attention/profiles/profile.json").read_bytes())
+        compiler = source["compilerDump"]
+        with (root / "mte2.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        events = [dict(coreId="AIC-0", traceLane="MTE2", pc=r["pc"], mnemonic=r["mnemonic"],
+                       seq=int(r["seq"]), startCycle=int(r["startCycle"]), endCycle=int(r["endCycle"]))
+                  for r in rows]
+        bindings = {r["pc"]: int(r["irLine"]) for r in rows if r["irLine"]}
+        pc_map = [dict(coreId="AIC-0", pc=pc, irLine=line) for pc, line in bindings.items()]
+        # Shared V-load PC in the probe binary, bound to original MLIR line 145.
+        writes = {"0x120040807320": compiler["operandAddresses"]["AIC-0"]["145"]}
+        profile = dict(simTrace=events, compilerDump=dict(pcToIrMap=pc_map, operandAddressesByPc={"AIC-0": writes},
+                                                        memoryPlan=compiler["memoryPlan"]))
+        blocks = 32
+        lines, plans, original, _, size = make_program(source, compiler["irTextLines"], site_list(source), blocks)
+        self.assertEqual(hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
+                         "4491e062345a1ee84b7a29f957843a67be7da3182410cc5c6d5b9fea191cc8f5")
+        words = (root / "readback.txt").read_text().split()
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / "readback.bin").write_bytes(struct.pack(f"<{len(words)}Q", *map(int, words)))
             read_addresses(tmp, plans, size, blocks)
-            self.assertEqual((tmp / "addresses.csv").read_text(), (run / "addresses.csv").read_text())
-            args = source, profile, plans, original, tmp / "addresses.csv", blocks
+            csv_path = tmp / "addresses.csv"
+            self.assertEqual(hashlib.sha256(csv_path.read_text().encode()).hexdigest(),
+                             "0952b2d06f567a4e8f35f09292df52c886763bfad7993d4554e801bd32c667f4")
+            args = source, profile, plans, original, csv_path, blocks
             self.assertEqual(infer_l1_slots(*args, blocks - 1), {})
-            counts = infer_l1_slots(*args, coverage["alignmentScope"]["cubeCoresLowerBound"])
-        self.assertEqual(counts, {145: dict(inferredIntervals=2, narrowedIntervals=7)})
-        self.assertEqual(recorded, {e["seq"]: (e["operandAddresses"], e["memoryInference"], e["memoryOperands"])
-                                    for e in profile["simTrace"] if "operandAddresses" in e})
+            self.assertEqual(infer_l1_slots(*args, blocks), {145: dict(inferredIntervals=2, narrowedIntervals=7)})
+        for row, event in zip(rows, events):
+            expected = list(map(int, row["expectedStarts"].split()))
+            self.assertEqual(bool(expected), "operandAddresses" in event)
+            if expected:
+                self.assertEqual(event["operandAddresses"][0]["starts"], expected)
+                self.assertEqual(event.get("memoryOperands", {}).get("writes", []), row["expectedWrite"].split())
+                self.assertIn("槽位推算", event["memoryInference"])
 
     def test_diagnostic_gm_load_uses_tir_when_original_trace_missed_the_site(self):
         src = two_slot_writer()

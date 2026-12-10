@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { tsvParse } from 'd3';
 import { STREAM_COLORS, streamColor, UB_ACCESS_COLORS, vectorUbAccess } from '../src/data/chipGeometry.ts';
 import { ASCEND_A3_DATASET_PRESETS, CANN_DATASET_PRESETS } from '../src/data/cannDatasets.ts';
 import { activeGmPage, chipMemorySlots, slotBar, transferColor, vfRouteOperands } from '../src/engine/ChipDatapathRenderer.ts';
@@ -20,13 +21,32 @@ import { diagnoseStage, diagnosticMarkdown } from '../src/engine/DiagnosticRepor
 
 const bundle = JSON.parse(readFileSync(new URL('../attn_fwd_a3_bundle.json', import.meta.url), 'utf8'));
 
-function tileLangCapture(file) {
-  const json = JSON.parse(readFileSync(new URL('../examples/tilelang_flash_attention/profiles/' + file, import.meta.url), 'utf8'));
+function tileLangCapture() {
+  const json = JSON.parse(readFileSync(new URL('../examples/tilelang_flash_attention/profiles/profile.json', import.meta.url), 'utf8'));
   return importCapture(json, '').stages[0].profile;
 }
 
+// Selected transfers isolate rotation, split writes, concurrent reads and partial slot fills.
+function probeTransfers() {
+  const {socVersion, freqGHz, compilerDump} = tileLangCapture();
+  const rows = tsvParse(readFileSync(new URL('./fixtures/tilelang-probe/transfers.tsv', import.meta.url), 'utf8'));
+  const simTrace = rows.map(row => ({
+    seq: Number(row.seq), coreId: row.coreId, pipe: row.pipe, pc: row.pc, mnemonic: row.mnemonic,
+    startCycle: Number(row.startCycle), endCycle: Number(row.endCycle), waitCycle: 0,
+    gmOperandName: row.gmOperandName || undefined, memoryInference: row.memoryInference || undefined,
+    operandAddresses: JSON.parse(row.operands),
+    memoryOperands: {reads: row.reads.split(' ').filter(Boolean), writes: row.writes.split(' ').filter(Boolean)},
+  }));
+  const gmAllocations = Object.fromEntries([
+    ['GM_A', 'K', 'K_shared'], ['GM_Out', 'O', 'O_ub'], ['GM_B', 'Q', 'Q_shared'], ['GM_Y', 'V', 'V_shared'],
+  ].map(([bank, name, localBuffer], launchArgument) => [bank, {allocations: [{name, localBuffer, launchArgument, stream: 'Unknown', sizeKiB: name === 'O' ? 2048 : 1024}]}]));
+  return importCapture({socVersion, freqGHz, simTrace, collectionMode: 'board_instr',
+    captureSource: {boardCore: 0}, compilerDump: {codeKind: 'mlir', memoryPlan: compilerDump.memoryPlan, gmAllocations},
+  }, '').stages[0].profile;
+}
+
 test('950 DMA keeps tensor identity across GM, rotating SRAM slots, split FixPipe and writeback', () => {
-  const store = new TimelineStore(tileLangCapture('address-run/profile.json'));
+  const store = new TimelineStore(probeTransfers());
   for (const e of store.events.filter(e => e.mnemonic === 'VF')) {
     const b = e.computeUnit.slice(-1);
     for (const [direction, route] of [['read', `ub${b}_to_vec${b}`], ['write', `vec${b}_to_ub${b}`]]) {
@@ -42,7 +62,7 @@ test('950 DMA keeps tensor identity across GM, rotating SRAM slots, split FixPip
     S_ub: 'qk_acc_l0c', O_tmp_ub: 'pv_acc_l0c',
   }[name] ?? name);
   const transfers = store.events.filter(e => !e.syncInstruction && ['MTE1','MTE2','MTE3','FixP'].includes(e.pipe));
-  assert.equal(transfers.length, 159);
+  assert.equal(transfers.length, 19);
   for (const ev of transfers) {
     const hints = ev.localAccessHints;
     assert.ok(hints?.length && ev.copyColors?.length, ev.pc);
@@ -82,7 +102,7 @@ test('950 DMA keeps tensor identity across GM, rotating SRAM slots, split FixPip
 });
 
 test('on-device TileLang diagnostic replay binds each K load to its measured L1 slot', () => {
-  const store = new TimelineStore(tileLangCapture('address-run/profile.json'));
+  const store = new TimelineStore(probeTransfers());
   const loads = store.events.filter(e => e.routes.includes('l1_to_l0b') &&
     e.localAccessHints?.some(h => h.buffer === 'K_shared' && h.offsetBytes != null));
   const offsets = new Set();
@@ -94,7 +114,7 @@ test('on-device TileLang diagnostic replay binds each K load to its measured L1 
     assert.deepEqual(e.memoryOperands.reads, [`L1/K_shared[${k.offsetBytes / 32768}]`]);
     assert.match(e.routeStreams.l1_to_l0b, /K_shared$/);
   }
-  assert.equal(loads.length, 22);
+  assert.equal(loads.length, 3);
   assert.deepEqual([...offsets].sort((a,b) => a-b), [0, 32768, 65536]);
   const at = store.evaluateAtTime(4685);
   assert.equal(at.modStats.L0B.writtenKiB, 16);
@@ -103,7 +123,7 @@ test('on-device TileLang diagnostic replay binds each K load to its measured L1 
 });
 
 test('TileLang launch allocations show concurrent named GM reads and writeback without inventing offsets', () => {
-  const store = new TimelineStore(tileLangCapture('address-run/profile.json'));
+  const store = new TimelineStore(probeTransfers());
   const tensors = Object.fromEntries(Object.values(store.gmStats).flatMap(stat =>
     stat.gmGroup.allocations.map(t => [t.name, t])));
   assert.deepEqual(Object.fromEntries(Object.entries(tensors).map(([name, t]) => [name, t.sizeKiB])),
@@ -130,7 +150,7 @@ test('TileLang launch allocations show concurrent named GM reads and writeback w
 });
 
 test('a shared V load PC fills its inferred L1 slot and preserves ambiguous executions', () => {
-  const store = new TimelineStore(tileLangCapture('address-run/profile.json'));
+  const store = new TimelineStore(probeTransfers());
   for (const cycle of [2715, 24740, 2715]) {
     const frame = store.evaluateAtTime(cycle);
     const v = frame.activeEvents.find(a => a.ev.gmOperandName === 'V');
@@ -169,7 +189,7 @@ test('a shared V load PC fills its inferred L1 slot and preserves ambiguous exec
 });
 
 test('transfer tooltips follow the hovered MTE1 and split FixPipe legs and retain strided GM geometry', () => {
-  const store = new TimelineStore(tileLangCapture('address-run/profile.json'));
+  const store = new TimelineStore(probeTransfers());
   const describe = (ev, route) => transferAddresses(ev, [route], store.hardwareProfile, store.bufferPlanMap);
   const active = store.evaluateAtTime(3231).activeEvents.map(a => a.ev);
   const load = active.find(e => e.routes.includes('l1_to_l0b'));
@@ -193,13 +213,10 @@ test('transfer tooltips follow the hovered MTE1 and split FixPipe legs and retai
 });
 
 test('every captured TileLang GM interval has the right tensor, route, payload and playback progress', () => {
-  for (const [file, count, expected] of [
-    ['address-run/profile.json', 1195, {K: 19, V: 19, O: 2}],
-    ['profile.json', 872, {K: 7, V: 5, O: 2}],
-    ['mte2-recheck.json', 186, {Q: 1, K: 30, V: 30}],
-    ['l1-k-read/profile.json', 10, {}],
+  for (const [capture, count, expected] of [
+    [probeTransfers(), 25, {K: 4, V: 4, O: 2}],
+    [tileLangCapture(), 872, {K: 7, V: 5, O: 2}],
   ]) {
-    const capture = tileLangCapture(file);
     const store = new TimelineStore(capture);
     assert.equal(store.events.length, count);
     const seen = {};
@@ -235,7 +252,7 @@ test('every captured TileLang GM interval has the right tensor, route, payload a
 });
 
 test('fused vector initialization fills only UB0 and has no aggregate UB read at cycle 1207', () => {
-  const store = new TimelineStore(tileLangCapture('address-run/profile.json'));
+  const store = new TimelineStore(probeTransfers());
   const init = store.events.find(e => e.pc === '0x1200408083f0');
   assert.deepEqual(init.routes, ['vec0_to_ub0']);
   assert.deepEqual(init.memoryOperands.writes, ['UB0/O_ub', 'UB0/l_ub', 'UB0/m_ub']);
@@ -252,7 +269,7 @@ test('fused vector initialization fills only UB0 and has no aggregate UB read at
 });
 
 test('board cycle 48 shows one K tile read across three possible L1 slots and only the L0B bus', () => {
-  const trace = tileLangCapture('profile.json');
+  const trace = tileLangCapture();
   const store = new TimelineStore(trace);
   for (const t of [48, 2335, 32, 48]) {
     const {modStats, activeEvents, bufStates} = store.evaluateAtTime(t);
@@ -286,8 +303,15 @@ test('board cycle 48 shows one K tile read across three possible L1 slots and on
   assert.equal(store.edges.length, 0); // this board trace supplies no flag IDs
 });
 
-test('MTE2 recapture locates the Q write while retaining K/V rotation candidates', () => {
-  const store = new TimelineStore(tileLangCapture('mte2-recheck.json'));
+test('MTE2 fills a fixed Q slot while retaining K/V rotation candidates', () => {
+  const capture = tileLangCapture();
+  const rotations = capture.simTrace.filter(r => r.gmOperandName === 'K' || r.gmOperandName === 'V');
+  const q = {coreId: 'AIC-0', pipe: 'MTE2', traceLane: 'MTE2', pc: '0x12004080311c',
+    mnemonic: 'MOV_OUT_TO_L1_MULTI_ND2NZ', waitCycle: 0, startCycle: 0, endCycle: 539,
+    seq: 0, gmOperandName: 'Q', memoryOperands: {reads: [], writes: ['L1/Q_shared']},
+    operandAddresses: [{mem: 'L1', direction: 'write', buffer: 'Q_shared', baseBytes: 196608,
+      sizeBytes: 32768, starts: [196608], accessBytes: 32768}]};
+  const store = new TimelineStore({...capture, simTrace: [q, ...rotations]});
   const {L1} = store.evaluateAtTime(270).modStats;
   assert.equal(L1.activeAccessHints[0].buffer, 'Q_shared');
   assert.equal(L1.activeAccessHints[0].offsetBytes, 0x30000);
@@ -295,13 +319,13 @@ test('MTE2 recapture locates the Q write while retaining K/V rotation candidates
   assert.equal(L1.writtenKiB * 1024, Math.floor(32768 * 270 / 539));
   for (const name of ['K_shared', 'V_shared']) {
     const writes = store.rawEvents.filter(e => e.localAccessHints?.some(h => h.buffer === name && h.direction === 'write'));
-    assert.equal(writes.length, 30);
+    assert.equal(writes.length, name === 'K_shared' ? 7 : 5);
     assert.ok(writes.every(e => e.localAccessHints[0].candidateOffsetsBytes.length === 3));
   }
 });
 
 test('opposite AIV bursts retain byte ownership after completion and on reverse seeks', () => {
-  const store = new TimelineStore(tileLangCapture('profile.json'));
+  const store = new TimelineStore(tileLangCapture());
   const id = 'L1/P_shared';
   for (const [cycle, expected] of [[3440, 15192], [3584, 32768], [4300, 32768], [3440, 15192], [48, 0]]) {
     const replay = store.evaluateAtTime(cycle);
@@ -325,7 +349,7 @@ test('opposite AIV bursts retain byte ownership after completion and on reverse 
 });
 
 test('TileLang tensor replay preserves bank, direction, split and strided DMA geometry', () => {
-  const store = new TimelineStore(tileLangCapture('profile.json'));
+  const store = new TimelineStore(tileLangCapture());
   const data = store.getMemoryDatasets('compact');
   const events = store.events.filter(e => !e.syncInstruction);
   assert.equal(events.length, 211);
@@ -369,7 +393,7 @@ test('TileLang tensor replay preserves bank, direction, split and strided DMA ge
 });
 
 test('cycle 2767 separates the VF footprint from the simultaneous FixPipe UB write', () => {
-  const store = new TimelineStore(tileLangCapture('profile.json'));
+  const store = new TimelineStore(tileLangCapture());
   const {UB1} = store.evaluateAtTime(2767).modStats;
   const scopes = UB1.activeAccessHints.filter(h => h.scopeFootprint);
   const direct = UB1.activeAccessHints.filter(h => !h.scopeFootprint);

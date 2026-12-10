@@ -23,12 +23,10 @@ node scripts/start-viewer.mjs
 
 | 平台和算子 | 回放包 | 采集内容 |
 | --- | --- | --- |
-| A3 · Triton GDN2 | [八阶段重采](examples/gdn2/profile.json) · [八阶段首次采集](examples/gdn2/first-capture/profile.json) | 每个包对应一次独立的采集批次，含八个函数的 CAModel 指令区间和真机 PMU。查看源码映射和片上回放时优先打开重采包。 |
+| A3 · Triton GDN2 | [八阶段重采](examples/gdn2/profile.json) | 含八个函数的 CAModel 指令区间、真机 PMU、源码映射和片上回放。 |
 | 950DT · TileLang Flash Attention | [原始时间线](examples/tilelang_flash_attention/profiles/profile.json) | 872 条板端指令区间，附独立采集的 MemoryDetail 和 CAModel 端口波形。全流水采集报告了丢数。 |
-| 950DT · TileLang 地址探针 | [地址回放](examples/tilelang_flash_attention/profiles/address-run/profile.json) · [K 的 L1 读取](examples/tilelang_flash_attention/profiles/l1-k-read/profile.json) | 分别查看地址诊断运行和针对 K 的 10 条 L1 读取记录。 |
-| 950DT · TileLang MTE2 | [MTE2 复采](examples/tilelang_flash_attention/profiles/mte2-recheck.json) · [单 block 对照](examples/tilelang_flash_attention/profiles/mte2-block-control/profile.json) | 单 block 对照包有 200 条 MTE2 区间；每个包使用本次运行的周期原点。 |
 
-下载任一回放包，在页面中选择「导入自定义 JSON」。也可运行 `node scripts/start-viewer.mjs --capture examples/gdn2/profile.json`，在首页切换 GDN2 函数。TileLang 的[多 block 与单 block 对照统计](examples/tilelang_flash_attention/profiles/mte2-block-control/comparison.json)和[地址采集数值校验](examples/tilelang_flash_attention/profiles/address-run/reference-check.json)供核对实验结果。
+下载任一回放包，在页面中选择「导入自定义 JSON」。也可运行 `node scripts/start-viewer.mjs --capture examples/gdn2/profile.json`，在首页切换 GDN2 函数。
 
 ## 导入采集目录
 
@@ -38,7 +36,7 @@ node scripts/start-viewer.mjs
 运行 `node scripts/start-viewer.mjs --capture examples/tilelang_flash_attention/profiles/profile.json` 可打开本次采集。
 本例用 TileLang 0.1.16 的 `target="pto"` 生成原生 PTO MLIR。芯片页显示编译器在六个片上存储区分配的缓冲区和半开字节地址区间。点击泳道指令可定位 MLIR，有 TIR 源位置时可切换到 TileLang Python。例如设备 PC `0x1200408032ec` 对应 `kernel.mlir` 第 257 行和 `core.py` 第 86 行，K 的 L1 三个槽起点为 `0x00000`、`0x08000`、`0x10000`。内存页可切换到地址回放、MemoryDetail 带宽和 CAModel 端口波形。
 
-使用 `?view=chip&cycle=48` 可定位到这次采集的 K 读取。MTE1 在 [33, 2335) cyc 执行 `pto.mte_l1_l0b`，从三个候选地址中的一个读取 32 KiB。候选地址可在指令详情和地址×时间视图查看。950 和 A3 的芯片视图都用圆角小槽显示数据，第 48 周期时 L0B 按搬运进度填充了 213 B。相同目录下的 `mte2-recheck.json` 是同一二进制的独立 MTE2 真机采集，含 Q、K、V 写入 L1 的记录，自带周期原点。
+使用 `?view=chip&cycle=48` 可定位到这次采集的 K 读取。MTE1 在 [33, 2335) cyc 执行 `pto.mte_l1_l0b`，从三个候选地址中的一个读取 32 KiB。候选地址可在指令详情和地址×时间视图查看。950 和 A3 的芯片视图都用圆角小槽显示数据，第 48 周期时 L0B 按搬运进度填充了 213 B。
 
 重新采集所用的 TileLang 示例来自 [tilelang-sunrise 268bc2d](https://github.com/tile-ai/tilelang-sunrise/tree/268bc2de0eacdc901decdb2185d21d5d22a3bb0d/examples/ascend/flash_attention)。在加载 CANN 和 TileLang 的 Linux 环境中运行以下命令。`FA` 指向该示例目录。
 
@@ -65,12 +63,6 @@ python tools/import_tilelang_device.py --trace-dir "$TIMELINE" --pmu-dir "$PMU" 
 日志报告通道丢数时加 `--data-loss`。本次 Core 0 采集得到 872 条指令区间，其中 834 条有已验证的 MLIR 位置。循环的动态槽位缺少迭代证据时，详情列出候选起点。可通过 `--memory-wave /path/to/core0_wave.vcd --wave-elf /path/to/simulator/dump/aicore_binary.o` 附加同一 ELF 的 CAModel 波形。仿真启动器 `examples/tilelang_flash_attention/replay.cpp` 使用零初始化输入，波形按独立仿真时钟统计端口读写使能周期。
 
 如需确定单次搬运实际使用的轮转槽位，用 `python tools/collect_tilelang_addresses.py profile.json --list` 列出可测操作，再用原输入、设备 ABI 和同一份 PTO 构建运行板端探针。新包可以直接在芯片页打开。[TileLang 真机地址采集](references/tilelang-addresses.md)
-
-本例的地址重采包可用以下命令打开。在新时间线的 4,685 cyc，K 从 L1 偏移 `0x08000` 读往 L0B。此次搬运大小为 32 KiB，按指令进度折算，目的槽已填充 16 KiB。原始逐次读回值和各搬运点的覆盖统计分别在同目录的 `addresses.csv` 和 `coverage.json` 中。
-
-```sh
-node scripts/start-viewer.mjs --capture examples/tilelang_flash_attention/profiles/address-run/profile.json
-```
 
 ### 通用 CANN 采集
 
