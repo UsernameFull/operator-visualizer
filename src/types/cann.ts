@@ -145,8 +145,34 @@ export interface InstructionProfile {
   }>>;
 }
 
+export interface VfAccessSite {
+  scope: number;
+  line: number;
+  op: 'vlds' | 'vldsx2' | 'vsts' | 'vsstb';
+  width: number;
+  bursts?: number;
+  stride?: number;
+  outer: [number, number, number][];
+  inner: [number, number, number][];
+  samples: number[][];
+  groups: {lane: number; blocks: number[]; iterations: number[]}[];
+  hits: number;
+}
+
+export interface VfAccessCapture {
+  baselineBinarySha256: string;
+  mlirSha256: string;
+  probeBinarySha256: string;
+  readbackSha256: string;
+  outputHashes: Record<string, string>;
+  blocks: number;
+  sites: VfAccessSite[];
+  skipped: {scope: number; line: number; op: string; reason: string}[];
+}
+
 /** Complete minimal CANN raw artifact bundle accepted by the reconstruction engine. */
 export interface CannArtifactBundle {
+  vfAccessCapture?: VfAccessCapture;
   /** Independent run of an instrumented version of this kernel, with its own PC map and clock. */
   addressReplay?: CannArtifactBundle;
   memoryWave?: { file: string; binCycles: number; endCycle: number; ports: { name: string; active: number[] }[] };

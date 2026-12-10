@@ -52,3 +52,19 @@ node "$SKILL/scripts/start-viewer.mjs" --capture address-run/viewer.json
 验收时对照 `coverage.json` 的 `operandsByOpcode` 和 `skippedSites`。按助记符检查所有观测到的搬运、计算和读写端，包括双 UB、步长写入及 Cube 输出。区间内只有与同次地址读回吻合的分支 PC 才标为地址实测。回放按指令进度插值字节数。候选槽或仅知分配范围的操作数显示在模块说明中；物理格子按已定位范围着色。时间线丢数时不得按某个 PC 出现的次序补齐循环轮次。
 
 对于单层静态循环的 GM→L1 搬运，若启动的 block 数不超过可用 Cube 核数，且各 block 在每轮读回的地址一致，工具会尝试定位共用 PC 的指令。它按编译顺序匹配同一核的 MTE2 搬运和同一条件分支里的同步指令，允许记录缺失，也允许重叠区间以不同次序执行。只有全部可行匹配都指向同一地址，该指令才会在芯片图中填充相应槽位。
+
+## VF 内部 UB 读写
+
+使用同一原始构建、启动 ABI 和输入。已有 DMA 诊断回放时，将它的合并包作为输入，最后一次生成的 `viewer.json` 同时包含三个运行的数据。
+
+```bash
+python "$SKILL/tools/collect_tilelang_vf_addresses.py" address-run/viewer.json \
+  --pto-build "$BUILD" --launch arguments.json --output vf-run
+node "$SKILL/scripts/start-viewer.mjs" --capture vf-run/viewer.json
+```
+
+探针在原生 `pto.vecscope` 内读取参与有效地址计算的 SSA 操作数。对于返回新指针的 `vsstb`，记录每次发射前的 UB 指针。编译分配日志和原 launch 确定诊断暂存区，按硬件容量校验边界。VF 将地址写入暂存区，随后通过 V/MTE3 同步并复制到独立 GM 日志。独立的 block、subblock、站点和循环索引各用自己的位置。空槽用 −1 标记，0 B 是有效起点。
+
+本工具支持 A5 VPTO 的静态有界循环、已识别的 f32 普通及广播加载、双向量交错加载、全宽及单元素存储，以及已知步长和完整谓词的 bf16 VSSTB。检查 `sites.json`、`readback.bin`、`vf-accesses.json` 和两份输出摘要。后者一致才生成合并包。逐站读回数为 `hits`，不支持的地址形式、掩码或分布列入 `skipped`。字节宽度、段数和步长根据原指令解码。
+
+页面芯片区的「VF 访存实采」按逻辑 block、UB 子核、源码段和实际循环下标显示数据。选择一条内部指令可以放大到张量范围，再选内层迭代查看单次访问。实采包保留原始 MLIR 和 ELF 摘要、诊断 ELF 和读回文件的摘要。这次独立采集只记录地址，逐条访问没有时间戳。

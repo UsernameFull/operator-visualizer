@@ -1,6 +1,7 @@
 import type { CannArtifactBundle, LocalOperandAddress } from '../types/cann';
 import { resolveHardwareProfile } from './hardwareProfiles';
 import { validFrequency } from '../engine/TimeDisplay';
+import { validVfCapture } from '../engine/VfAccessCapture';
 
 export interface CapturePackage {
   label: string;
@@ -71,6 +72,9 @@ export function importBundle(input: unknown, fallbackSoc: string): CannArtifactB
       !Number.isSafeInteger(probe.resolvedIntervals) || probe.resolvedIntervals < 0 || probe.resolvedIntervals > simTrace.length ||
       typeof probe.timelinePipes !== 'string' || probe.outputsMatched !== true)) throw new Error('地址探针覆盖信息无效。');
   const caps = resolveHardwareProfile(parsed.socVersion ?? pmu?.socVersion ?? fallbackSoc).bufferCaps;
+  if (parsed.vfAccessCapture !== undefined && !validVfCapture(parsed.vfAccessCapture, dump, Math.min(caps.UB0, caps.UB1) * 1024)) {
+    throw new Error('VF 的实采地址、循环记录或原始构建标识无效。');
+  }
   function validOperand(op: LocalOperandAddress) {
     if (!op || !Object.hasOwn(caps, op.mem) || typeof op.buffer !== 'string' || !op.buffer ||
         !['read', 'write'].includes(op.direction) || !Number.isSafeInteger(op.baseBytes) ||
@@ -171,6 +175,7 @@ export function importBundle(input: unknown, fallbackSoc: string): CannArtifactB
     kernelName: parsed.kernelName || 'custom_kernel',
     simTrace,
     memoryWave: wave,
+    vfAccessCapture: parsed.vfAccessCapture,
     captureSource: parsed.captureSource,
     instructionProfile: parsed.instructionProfile,
     compilerDump: dump && { ...dump, memoryPlan: dump.memoryPlan ?? [], irTextLines: dump.irTextLines ?? [], pcToIrMap: dump.pcToIrMap ?? [] },

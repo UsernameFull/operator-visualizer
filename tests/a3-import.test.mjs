@@ -14,6 +14,32 @@ import { resolveTensorColors, tensorColorAt } from '../src/engine/TensorColors.t
 import { deriveMemoryDependencies } from '../src/engine/MemoryDependencyAnalyzer.ts';
 import { analyzeSingleBuffer, combinedMemoryPeaks } from '../src/engine/MemoryLifetimeAnalyzer.ts';
 import { importCapture } from '../src/data/importBundle.ts';
+import { vfSpans, loopLabel } from '../src/engine/VfAccessCapture.ts';
+
+test('VF readback preserves independent block, subblock and loop coordinates including strided writes', () => {
+  const raw = JSON.parse(readFileSync(new URL('../examples/tilelang_flash_attention/profiles/profile.json', import.meta.url)));
+  const capture = importCapture(raw, '').stages[0].profile.vfAccessCapture;
+  assert.equal(capture.sites.length, 78);
+  assert.equal(capture.sites.reduce((n,s) => n+s.hits,0), 2148480);
+  assert.equal(capture.skipped.length, 0);
+  const scatter = capture.sites.find(s => s.line === 1967);
+  assert.equal(scatter.groups.length, 1);
+  assert.deepEqual(scatter.groups[0].blocks, Array.from({length:32}, (_,i) => i));
+  assert.equal(scatter.groups[0].lane, 0);
+  const sample = scatter.samples[scatter.groups[0].iterations[0]];
+  assert.deepEqual(sample.slice(0,3), [163840,163904,163968]);
+  assert.deepEqual(vfSpans(scatter, [sample[0]]), Array.from({length:8}, (_,i) => ({lo:163840+i*2080, hi:163872+i*2080})));
+  assert.notEqual(scatter.groups[0].iterations[0], scatter.groups[0].iterations[1]);
+  assert.equal(capture.sites.find(s => s.line === 3135).groups[0].lane, 1);
+  const broadcast = capture.sites.find(s => s.line === 1136);
+  assert.equal(vfSpans(broadcast, [0])[0].hi, 4);
+  assert.equal(loopLabel([[0,1,64], [0,1,2]], 3), '1, 1');
+  assert.equal(raw.addressReplay.vfAccessCapture, undefined);
+  assert.throws(() => importCapture({...raw, vfAccessCapture:{...capture, baselineBinarySha256:'0'.repeat(64)}}, ''));
+  const bad = structuredClone(scatter);
+  bad.samples[0][0] = 262143;
+  assert.throws(() => importCapture({...raw, vfAccessCapture:{...capture,sites:[bad]}}, ''));
+});
 import { computeWindowHeatmap, laneActivityPercent } from '../src/engine/WindowHeatmapAnalyzer.ts';
 import { computeBusThroughput } from '../src/engine/DataLineageAnalyzer.ts';
 import { createTimeDisplay } from '../src/engine/TimeDisplay.ts';

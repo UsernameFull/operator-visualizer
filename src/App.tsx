@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Database,
+  Grid2X2,
   Flame,
   GitBranch,
   Layers,
@@ -24,6 +25,7 @@ import gdn2Url from '../examples/gdn2/profile.json?url';
 import tileLangUrl from '../examples/tilelang_flash_attention/profiles/profile.json?url';
 import { CannDataModal } from './components/CannDataModal';
 import { ChipFillLegend } from './components/ChipFillLegend';
+import { VfAccessMap } from './components/VfAccessMap';
 import {
   MemoryLifetimePanel,
   type MemoryBufferSelection,
@@ -251,6 +253,7 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
   const [treeRevision, setTreeRevision] = useState<number>(0);
 
   const [selectedEvent, setSelectedEvent] = useState<PipelineEvent | null>(null);
+  const [showVfAccess, setShowVfAccess] = useState(false);
   const [selectedDependency, setSelectedDependency] = useState<TimelineDependency | null>(null);
   const [selectedBufId, setSelectedBufId] = useState<string | null>(null);
   const [highlightedTrackIdx, setHighlightedTrackIdx] = useState<number | null>(null);
@@ -1725,6 +1728,7 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
       const preferredMode: TimelineMode =
         bundle.collectionMode === 'onchip_pmu_static' ? 'step' : 'cycle';
       if (store.bundle !== bundle) {
+        setShowVfAccess(false);
         updateGmPages({});
         setBufFilter('all');
         vp.highlightedTrackIdx = null;
@@ -2314,6 +2318,11 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
   const bottleneckTarget = windowHeatmap?.bottleneckTarget;
 
   const selectedTrack = selectedEvent ? store.tracks[selectedEvent.trackIdx] : null;
+  const originalStage = openPackage?.capture.stages[openPackage.stageIndex].profile;
+  const vfProfile = store.bundle.vfAccessCapture ? store.bundle
+    : originalStage?.addressReplay === store.bundle ? originalStage : undefined;
+  const vfAccess = vfProfile?.vfAccessCapture;
+  const vfLine = selectedEvent?.mnemonic === 'VF' && store.bundle === vfProfile ? selectedEvent.irLine : undefined;
   const upstreamEdges = selectedEvent ? (store.upstreamMap.get(selectedEvent.id) ?? []) : [];
   const downstreamEdges = selectedEvent ? (store.downstreamMap.get(selectedEvent.id) ?? []) : [];
 
@@ -2712,6 +2721,9 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
                 </button>
 
                 <ChipFillLegend />
+                {vfAccess && <button type="button" aria-pressed={showVfAccess} title="查看独立诊断运行中 VF 内部指令实际访问的 UB 字节范围"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2 py-0.5 dark:border-slate-700 aria-pressed:text-blue-600"
+                  onClick={() => setShowVfAccess(v => !v)}><Grid2X2 size={12} aria-hidden="true"/>{showVfAccess ? '返回芯片回放' : 'VF 访存实采'}</button>}
               </div>
 
               {heatmapMode && (
@@ -2748,9 +2760,12 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
             </div>
 
             {/* Chip HiDPI Interactive Canvas */}
+            {showVfAccess && vfAccess && <VfAccessMap key={vfAccess.readbackSha256 + '/' + (vfLine ?? '')}
+              capture={vfAccess} plan={vfProfile.compilerDump?.memoryPlan ?? []} capacity={store.hardwareProfile.bufferCaps.UB0*1024}
+              initialScope={vfLine} initialLane={vfLine && selectedTrack?.group === 'AIV-1' ? 1 : 0} events={store.events} />}
             <div
               ref={chipViewportRef}
-              className="flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing bg-slate-50 dark:bg-slate-950"
+              className={`flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing bg-slate-50 dark:bg-slate-950 ${showVfAccess && vfAccess ? 'hidden' : ''}`}
             >
               <canvas ref={canvasChipRef} className="w-full h-full block" />
               <div ref={gmPagerLayerRef} className="pointer-events-none absolute left-0 top-0 origin-top-left">

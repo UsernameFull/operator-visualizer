@@ -61,7 +61,7 @@ def context(lines, entry_line, index):
                 else:
                     lo, hi, step = [int(v[1]) for v in values]
                     loop = (match[1], lo, step, len(range(lo, hi, step))) if step > 0 else False
-            elif not (s.startswith(("pto.section.", "scf.if ", "} else")) or
+            elif not (s.startswith(("pto.section.", "pto.vecscope {", "scf.if ", "} else")) or
                       re.search(r"= scf.if ", s)):
                 loop = False
             scopes.append({})
