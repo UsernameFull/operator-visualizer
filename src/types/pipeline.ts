@@ -457,8 +457,15 @@ export interface ChipEvaluation {
   crossCoreSyncs: CrossCoreSyncState[];
 }
 
+export interface UnlocatedTransfer {
+  ev: PipelineEvent;
+  hint: LocalAccessHint;
+  color: string;
+}
+
 export type ChipHit =
   | { kind: 'surface'; id: string }
+  | { kind: 'unlocatedTransfers'; mod: MemModuleDef; transfers: UnlocatedTransfer[] }
   | { kind: 'gmEmpty'; rowName: string; mod: MemModuleDef; gap?: boolean }
   | { kind: 'gmAllocation'; allocation: GmAllocation; mod: MemModuleDef }
   | {

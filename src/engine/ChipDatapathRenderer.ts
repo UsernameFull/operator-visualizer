@@ -14,7 +14,7 @@ import type { ChipHardwareProfile } from '../data/hardwareProfiles';
 import type { TimelineStore } from './TimelineStore';
 import { computeBusThroughput, resolveRouteStreams, transferBytes } from './DataLineageAnalyzer';
 import { gmFootprintKiB, gmTransferTotals } from './GmTransfers';
-import { moduleAccessLabel, ubDmaOperand } from './AddressMemory';
+import { accessLabel, moduleAccessLabel, ubDmaOperand } from './AddressMemory';
 import { formatOccupancy } from './MemoryOccupancy';
 import { tensorColorAt } from './TensorColors';
 import { formatBandwidthCompact, formatHeatPercent } from './WindowHeatmapAnalyzer';
@@ -32,6 +32,7 @@ import type {
   MemModuleDef,
   PipelineEvent,
   PortBadgeDef,
+  UnlocatedTransfer,
   WindowHeatmapData,
 } from '../types/pipeline';
 
@@ -68,6 +69,26 @@ export function transferStream(event: PipelineEvent, routeKeys: readonly string[
 
 export function transferColor(event: PipelineEvent, routeKeys: readonly string[], profile?: ChipHardwareProfile, progress = 0): string {
   return streamColor(transferStream(event, routeKeys, profile, progress)).hex;
+}
+
+/** Show named DMA endpoints without assigning their payload to an unobserved slot. */
+export function unlocatedTransfers(samples: ActiveEventSample[], profile: ChipHardwareProfile) {
+  const byBank = new Map<string, UnlocatedTransfer[]>();
+  for (const {ev, isStalled, payloadProgress} of samples) {
+    if (isStalled || ev.syncInstruction || ev.timestampOnly ||
+        !(ev.pipe === 'MTE1' || ev.pipe === 'MTE2' || ev.pipe === 'MTE3' || ev.pipe === 'FixP')) continue;
+    for (const hint of ev.localAccessHints ?? []) {
+      if (!hint.buffer || hint.offsetBytes != null || hint.scopeFootprint) continue;
+      const endpoint = hint.direction === 'read' ? 'srcLabel' : 'dstLabel';
+      const route = ev.routes?.find(key => profile.busRoutes[key]?.[endpoint].split('/')[0] === hint.mem);
+      if (!route) continue;
+      const entry = {ev, hint, color: transferColor(ev, [route], profile, payloadProgress)};
+      const transfers = byBank.get(hint.mem);
+      if (transfers) transfers.push(entry);
+      else byBank.set(hint.mem, [entry]);
+    }
+  }
+  return byBank;
 }
 
 export function vfRouteOperands(event: PipelineEvent, routeKeys: readonly string[], profile: ChipHardwareProfile) {
@@ -290,6 +311,8 @@ export function chipHitKey(hit: ChipHit | null): string | null {
   switch (hit.kind) {
     case 'surface':
       return `surface:${hit.id}`;
+    case 'unlocatedTransfers':
+      return `unlocated:${hit.mod.id}:${hit.transfers.map(t => t.ev.id + t.color).join(',')}`;
     case 'gmEmpty':
       return `gmEmpty:${hit.mod.id}:${hit.rowName}:${Boolean(hit.gap)}`;
     case 'gmAllocation':
@@ -346,6 +369,7 @@ export class ChipDatapathRenderer {
   lastEval: ChipEvaluation | null = null;
   private selectedEventId?: number;
   private routeSamples = new Map<string, ActiveEventSample[]>();
+  private unlocatedByBank = new Map<string, UnlocatedTransfer[]>();
   private slotPaths = new WeakMap<MemModuleDef, {grid: Path2D; cells: Path2D[]}>();
   gmPages: Record<string, number> = {};
   hoveredHit: ChipHit | null = null;
@@ -552,6 +576,10 @@ export class ChipDatapathRenderer {
     // 4. Memory Module Inner Slot Regions
     for (const [mId, m] of Object.entries(this.hardwareProfile.memModules)) {
       const vp = m.vp;
+      const transfers = this.unlocatedByBank.get(mId);
+      if (transfers && lx >= vp.x && lx <= vp.x + vp.w && ly >= m.y + 29 && ly < vp.y) {
+        return {kind: 'unlocatedTransfers', mod: m, transfers};
+      }
       if (lx >= vp.x && lx <= vp.x + vp.w && ly >= vp.y && ly <= vp.y + vp.h) {
         const gap = mId === 'RF0' || mId === 'RF1' ? 5 : 2;
         const col = Math.min(m.cols - 1, Math.max(0, Math.floor((lx - vp.x - 2) * m.cols / (vp.w - 4 + gap))));
@@ -691,6 +719,7 @@ export class ChipDatapathRenderer {
   render(evalRes: ChipEvaluation, state: ChipRendererState): void {
     this.lastEval = evalRes;
     this.selectedEventId = state.selectedEvent?.id;
+    this.unlocatedByBank = state.heatmap ? new Map() : unlocatedTransfers(evalRes.activeEvents, this.hardwareProfile);
     this.routeSamples.clear();
     for (const sample of evalRes.activeEvents) for (const key of sample.ev.routes ?? []) {
       const samples = this.routeSamples.get(key);
@@ -1513,9 +1542,11 @@ export class ChipDatapathRenderer {
       const pw = ctx.measureText(pre).width;
 
       const hints = st.activeAccessHints ?? [];
+      const transfers = this.unlocatedByBank.get(mId);
       const liveTensors = st.liveTensors ?? [];
       const tensorBytes = liveTensors.reduce((sum, a) => sum + a.sizeBytes, 0);
-      const usedStr = Object.hasOwn(this.store.occupancy, mId) ? formatOccupancy(st.usedKiB) : hints.length ? (st.writtenKiB ? `已知 ${formatGmSize(st.writtenKiB)}` : '占用未知')
+      const located = transfers && Number.isFinite(st.usedKiB) ? '已定位 ' : '';
+      const usedStr = Object.hasOwn(this.store.occupancy, mId) ? located + formatOccupancy(st.usedKiB) : hints.length ? (st.writtenKiB ? `已知 ${formatGmSize(st.writtenKiB)}` : '占用未知')
         : st.addressMapped && !st.regions.length ? '—'
         : st.writtenKiB !== undefined && st.writtenKiB > 0 && st.writtenKiB < 1 ? formatGmSize(st.writtenKiB)
         : (st.writtenKiB ?? st.usedKiB).toFixed(1);
@@ -1534,7 +1565,15 @@ export class ChipDatapathRenderer {
 
       ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
       ctx.font = '500 11px Inter, sans-serif';
-      if (hints.some(h => h.buffer)) {
+      if (transfers) {
+        const {hint, color} = transfers.find(t => t.ev.id === this.selectedEventId) ?? transfers[0];
+        ctx.fillStyle = color;
+        ctx.fillRect(m.vp.x, m.y + 34, 8, 8);
+        ctx.fillStyle = dark ? '#e2e8f0' : '#334155';
+        const position = hint.candidateOffsetsBytes?.length ? '' : ' · 偏移未知';
+        const count = transfers.length > 1 ? ` · 共 ${transfers.length} 笔待定位` : '';
+        ctx.fillText(accessLabel(hint) + position + count, m.vp.x + 13, m.y + 42, m.vp.w - 13);
+      } else if (hints.some(h => h.buffer)) {
         ctx.fillText(moduleAccessLabel(hints), m.x + 12, m.y + 42, m.w - 24);
       } else if (tensorBytes) {
         const writes = st.writtenKiB || liveTensors.every(a => a.prefixWrites?.length || a.rangeWrites?.length)

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { tsvParse } from 'd3';
 import { STREAM_COLORS, streamColor, UB_ACCESS_COLORS, vectorUbAccess } from '../src/data/chipGeometry.ts';
 import { ASCEND_A3_DATASET_PRESETS, CANN_DATASET_PRESETS } from '../src/data/cannDatasets.ts';
-import { activeGmPage, chipMemorySlots, slotBar, transferColor, vfRouteOperands } from '../src/engine/ChipDatapathRenderer.ts';
+import { activeGmPage, chipMemorySlots, slotBar, transferColor, unlocatedTransfers, vfRouteOperands } from '../src/engine/ChipDatapathRenderer.ts';
 import { transferAddresses } from '../src/engine/TransferAddresses.ts';
 import { accessSegments, addressLifetimes, addressSlotFill, moduleAccessLabel } from '../src/engine/AddressMemory.ts';
 import { evaluateGmTransfers, gmAddressRuns, gmInstructionLabel, gmRoute, indexGmTransfers, gmCoveredBytes, gmTransferTotals } from '../src/engine/GmTransfers.ts';
@@ -265,6 +265,44 @@ test('fused vector initialization fills only UB0 and has no aggregate UB read at
     const cellBytes = store.hardwareProfile.memModules.UB0.capKiB * 1024 / UB0.addressSlots.length;
     assert.equal(Math.round(UB0.addressSlots.flat().filter(s => s.filled)
       .reduce((sum, s) => sum + (s.end - s.start) * cellBytes, 0)), bytes);
+  }
+});
+
+test('original board trace identifies unlocated DMA endpoints without painting candidate slots', () => {
+  const store = new TimelineStore(tileLangCapture('profile.json'));
+  const profile = store.hardwareProfile;
+  for (const cycle of [1900, 3470, 2335, 3470]) {
+    const {activeEvents, modStats} = store.evaluateAtTime(cycle);
+    const pending = unlocatedTransfers(activeEvents, profile);
+    const l1 = pending.get('L1') ?? [];
+    if (cycle === 2335) {
+      assert.deepEqual(l1, []);
+      continue;
+    }
+    if (cycle === 1900) {
+      assert.deepEqual(l1.map(({hint}) => [hint.direction, hint.buffer]).sort(), [
+        ['read', 'K_shared'], ['write', 'K_shared'], ['write', 'V_shared'],
+      ]);
+      const load = l1.find(t => t.ev.gmOperandName === 'K');
+      assert.deepEqual([load.ev.start, load.ev.end], [1057, 2323]);
+      assert.equal(load.color, streamColor(load.ev.gmTensor.stream).hex);
+      continue;
+    }
+    assert.equal(l1.length, 1);
+    const [{ev, hint, color}] = l1;
+    assert.deepEqual([ev.pc, ev.start, ev.end, hint.direction, hint.buffer, hint.accessBytes],
+      ['0x120040803440', 2493, 4414, 'read', 'K_shared', 32768]);
+    assert.deepEqual(hint.candidateOffsetsBytes, [0, 0x8000, 0x10000]);
+    assert.equal(color, transferColor(ev, ['l1_to_l0b'], profile));
+    const kSlots = modStats.L1.addressSlots.flat().filter(s => s.region.id.startsWith('L1/K_shared'));
+    assert.ok(kSlots.length && kSlots.every(s => !s.filled && !s.readOnly && !s.tensorReserved));
+    const written = modStats.L0B.addressSlots.flat().filter(s => s.filled);
+    assert.ok(written.length && written.every(s => streamColor(s.region.stream).hex === color));
+    assert.equal(pending.has('L0B'), false);
+    const ub = pending.get('UB0').find(t => t.ev.pc === '0x120040803e50');
+    assert.equal(ub.hint.buffer, 'P_nz_ub');
+    assert.notEqual(ub.color, color);
+    assert.ok(modStats.L1.activeAccessHints.some(h => h.buffer === 'P_shared' && h.direction === 'write' && h.offsetBytes != null));
   }
 });
 

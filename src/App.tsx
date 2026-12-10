@@ -874,7 +874,14 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
         return;
       }
 
-      if (hit.kind === 'slot') {
+      if (hit.kind === 'unlocatedTransfers') {
+        const events = [...new Set(hit.transfers.map(t => t.ev))];
+        const index = events.findIndex(ev => ev.id === vp.selectedEvent?.id);
+        const next = events[(index + 1) % events.length];
+        focusTrackLane(next.trackIdx, next);
+        setActiveRightTab('ir');
+        setDrawerOpen(true);
+      } else if (hit.kind === 'slot') {
         if (hit.accessEvent) {
           focusTrackLane(hit.accessEvent.trackIdx, hit.accessEvent);
           setActiveRightTab('ir');
@@ -3639,6 +3646,19 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
                 </div>
               </>
             )
+          ) : tooltip.hit.kind === 'unlocatedTransfers' ? (
+            <>
+              <div className="font-semibold">{tooltip.hit.mod.title} · 搬运中的张量，槽位待定位</div>
+              {tooltip.hit.transfers.map(({ev, hint, color}, i) => (
+                <div key={i}>
+                  <span className="mr-1.5 inline-block h-2 w-2 rounded-sm" style={{backgroundColor: color}} />
+                  {accessLabel(hint)}
+                  <div className="font-mono text-[10.5px]">{ev.pipe} · {ev.pc ? `PC ${ev.pc}` : ev.name}</div>
+                  {hint.candidateOffsetsBytes?.length ? <div>候选起点 {hint.candidateOffsetsBytes.map(n => formatHexAddr(n / 1024)).join(' / ')}</div> : null}
+                </div>
+              ))}
+              <div className="text-slate-500 dark:text-slate-400">格子和占用数值只计入已定位的范围。点击可选中搬运指令。</div>
+            </>
           ) : tooltip.hit.kind === 'gmEmpty' ? (
             <div>{tooltip.hit.rowName} · {tooltip.hit.gap ? '行间空隙，本次采集未访问' : '超出该张量的分配范围'}</div>
           ) : tooltip.hit.kind === 'gmAllocation' ? (
