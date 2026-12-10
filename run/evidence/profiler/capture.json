@@ -1,1 +1,0 @@
-{"id":"msprof-6","kind":"msprof","identity":{"build":"e99cc432fb30b8d78837a48dbb21a77ed8acf15a4dc131b2ee4aa884e5948801","target":"Ascend910B3","launch":"add/stream47/task0/16x256/f32"},"hardware":"ascend-a3","sha256":"e85b749ad17e88ebace7f24157089edf5a1c76c6459ba55c25c60372b3278acd"}

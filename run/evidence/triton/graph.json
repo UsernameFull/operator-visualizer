@@ -1,1 +1,0 @@
-{"identity":{"build":"4c5b3a0deed0cadf334682c15925e340b713a33640b3c1e7ff40fe4de2a8ad69","target":"Ascend910B3","launch":"vector_add/16x256/f32"},"hardware":"ascend-a3","sourceDigest":"945c6a51e7f1d7211736a72c8bd2dbe0d0aa5f1945d0e801fb175cf7be3e2124","elements":4096,"grid":[16,1,1],"blocks":16}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ascend Profile Viewer</title>
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%ascend-profile-viewer.svg" />
+    <meta
+      name="description"
+      content="Ascend 950 芯片流水线与数据通路可视化工作台：基于 CANN 最小原始产物（msprof op simulator / BiShengIR 静态表 / 真机 PMU）在前端确定性推算同步边、停顿归因、数据血缘与 2D 内存生命周期。"
+    />
+    <meta property="og:title" content="Ascend Profile Viewer" />
+    <meta
+      property="og:description"
+      content="基于 CANN 最小原始产物的前端推算与 HiDPI Canvas 2D 多核流水线可视化工作台。"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 select-none">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

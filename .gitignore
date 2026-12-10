@@ -1,23 +1,18 @@
-# Generated files belong to the Observable application.
-/observable/node_modules/
-/observable/dist/
-/observable/src/.observablehq/
-/observable/src/_generated/
-
-# Local captures and validation evidence.
-/sources/profile-history/
-/docs/verification/
-/.local/
-*.csv
+node_modules/
+dist/
+build/
+coverage/
+__pycache__/
+*.py[cod]
 .env
 .env.*
-
-# Local reference copies and the legacy root copy of the FlashKDA license.
-/docs/references/*.png
-/docs/references/npu_arch_2201.md
-/docs/references/npu_arch_3510.md
-/docs/references/Vector_logical_arch.md
-/docs/references/Add.md
-/docs/references/high_dim_split.md
-/docs/references/mask.md
-/LICENSE
+*.pem
+*.key
+*.log
+.DS_Store
+/opencode-tests/
+/reports/
+/capture/
+/captures/
+/pto-build/
+OPPROF_*/

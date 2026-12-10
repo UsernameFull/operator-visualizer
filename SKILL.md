@@ -1,0 +1,51 @@
+---
+name: ascend-profile-viewer
+description: 用 Ascend Profile Viewer 采集和展示 Ascend 算子性能。支持 TileLang Ascend PTO 与 Triton 单核或多阶段前向、真机 PMU、CAModel 指令区间、指令到源码跳转和片上存储回放，也可打开已有 CANN 归档或 JSON。
+---
+
+# Ascend Profile Viewer
+
+## 从算子开始采集
+
+收到源码、上游链接或运行入口并被要求采集时，按[算子采集指南](references/operator-capture.md)从真实前向跑到页面验收。固定源码版本和输入，验证数值，列出实际运行的 kernel 和 launch。自动为每个阶段选代表实例，在同一设备上顺序采集真机 PMU 与 CAModel 区间。把输入、命令、编译缓存、原始数据和结果归档到用户项目的新批次目录，远端临时目录与这批数据对应。
+
+对 TileLang Ascend PTO，在同一构建上分别采集真机 InstrTimeline 和 MemoryDetail，保留原生 MLIR、设备 ELF、TIR 源位置和分配日志，再用 `tools/import_tilelang_device.py` 打包。按实际 Python 文件和函数核对上游版本，独立 CAModel 端口波形附上对应 ELF。[TileLang 采集入口](README.md#tilelang-ascend-flash-attention)
+
+需要采集片上状态时，对原包执行 `tools/collect_tilelang_addresses.py profile.json --list`。发现轮转槽位后，从该次编译的 host 调用和运行器取得设备 ABI、原始输入和输出布局，按[真机地址采集指南](references/tilelang-addresses.md)运行通用采集器。工具生成探针、启动原核和诊断核、核对输出，并为诊断运行导出独立回放。验收时在新包的芯片页核对具体槽位、读写方向和搬运区间，同时列出只取得读回值的站点。
+
+对 Triton 采集保留同构建的调试信息、Python 源文件和摘要。通过通用采集器生成源码映射，按可解码的 DMA 地址和字节范围生成片上回放；已有匹配归档可直接导入。遇到缺失项先尝试同批次的导出或匹配缓存，再逐阶段报告仍无法映射的范围。普通算子接入使用启动参数、批次清单和数据包。实际发现的共性导入或显示缺陷应在共享入口修复并回归。
+
+## 启动查看器
+
+1. 定位本文件所在的 Skill 根目录。用户给出的相对数据路径按用户的工作目录解析。
+2. 使用 Node.js 20.19+（20.x）或 22.12 及以上版本。从任意目录执行 `node "<Skill 根目录>/scripts/start-viewer.mjs"`。首次缺少依赖时，在 **Skill 根目录** 执行 `bun install --frozen-lockfile`，也可使用 `npm install`，然后重新启动。
+3. 打开启动器输出的本机 URL，将地址提供给用户。默认展示随包的 `attn_fwd_a3_bundle.json`。用户要交互查看时保持服务运行。
+4. 展示采集结果用 `node "<Skill 根目录>/scripts/start-viewer.mjs" --capture "<批次目录、单阶段目录或 JSON 文件>"`。多函数算子交付批次根目录的 `profile.json`。打开首页或通过「数据与溯源 → 导入自定义 JSON」导入整个包，再用数据源右侧的函数选择框逐个查看。分享首页 URL 和函数名。单函数包只显示数据源选择框。
+5. 在浏览器逐阶段核对算子、活动子核、指令数、可点击的耗时及 PMU。点有映射的计算或 DMA 指令，核对实际高亮的 Triton 文件、行号和文本；沿时间轴检查同一地址写前、写中、完成和回拖时的字节数。保存实点样例、覆盖情况、截图与本地 URL。只有 PMU 或没有行表的阶段按实际数据验收。
+
+## 读取采集结果
+
+- 在泳道图选中指令，用核、PC 和时间定位本次执行；同步线与读写依赖线均可点选。查看内存占用时记录回放时刻，检查对应槽位和搬运方向。
+- 从指令详情读取 CAModel 的同一子核、同一 PC 累计开销，报告时注明累计范围。查看单次指令时使用泳道起止时间。
+- 从「PMU」选择 Block，按具体子核读取真机等待与冲突占比，注明 Block、子核、指标和单位。「—」表示该项缺少采集值。内置样本可用 Block 0 的 AIC Cube 等待占比 27.54% 核对。
+- 芯片槽位的动态占用、读写依赖和回放利用率由 trace 与可用编译信息推算。将这些结果标为推算，保留对应时刻或指令，区分真机 PMU 与模拟器采集。
+
+## 使用原始采集目录
+
+用户提供目录时，使用 Python 3.9 或更新版本，从任意工作目录运行：
+
+```text
+python "<Skill 根目录>/tools/import_capture.py" "<采集目录>" --output "<输出目录>/profile.json"
+```
+
+打开生成的 JSON 并确认页面数据源已切换。若发现多份采集，先使用 `--list` 展示候选，只选择属于同一工作负载的 `--trace-dir` 和 `--pmu-dir`。若用户只想看其中一种，可用 `--only trace` 或 `--only pmu`。缺少身份或频率元数据时从采集环境确认 `--kernel`、`--soc`、`--freq-ghz`。没有单条耗时的 dump 在泳道上显示为时间点。可选编译导出与目录布局见 README 的“导入采集目录”。
+
+### 补全内置 attention 样本
+
+`tools/import_attention_capture.py` 专用于随包 FP16、32×128×128 的 Triton `attn_fwd`。要补全同配置样本时，先把内置 JSON 复制到新的输出路径，再执行以下命令。脚本会就地更新目标 JSON。
+
+```text
+python "<Skill 根目录>/tools/import_attention_capture.py" "<采集目录>" "<输出副本.json>"
+```
+
+必需的 trace、编译日志、板端 CSV，以及可选的 PC 级统计输入见脚本顶部说明。其他算子可直接导入兼容的 bundle；只有原始采集数据时，先核对其格式和所需的算子映射。

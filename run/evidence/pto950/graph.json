@@ -1,1 +1,0 @@
-{"identity":{"build":"cb4f04a6303737fb8a94fd21ad8755e459bf3bee63860b6c68163cfd2e65dca2","target":"Ascend950","launch":"TADD_f32_16x64/block1/core0"},"entry":"TADD_f32_16x64","hardware":"ascend-950","sourceDigest":"08c0d3bc6a0b69fb6a5d44b4fdca71d6638ce6c49e3406d8066ccbbb190086dc"}

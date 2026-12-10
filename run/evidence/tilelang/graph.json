@@ -1,1 +1,0 @@
-{"identity":{"build":"e99cc432fb30b8d78837a48dbb21a77ed8acf15a4dc131b2ee4aa884e5948801","target":"Ascend910B3","launch":"add/stream47/task0/16x256/f32"},"hardware":"ascend-a3","sourceDigest":"982a8b5d9abd3124a8a2aca7d1ef1d172f78215db7bbce01c2683229a9f27442","elements":4096,"grid":[16,1,1],"blocks":16}

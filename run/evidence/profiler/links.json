@@ -1,1 +1,0 @@
-{"captureDigest":"e85b749ad17e88ebace7f24157089edf5a1c76c6459ba55c25c60372b3278acd","graphDigest":"982a8b5d9abd3124a8a2aca7d1ef1d172f78215db7bbce01c2683229a9f27442","rules":[{"where":{"index":4,"name":"add","level":"kernel"},"level":"kernel","basis":"Same compiled object and collection, device 6 stream 47 task 0, 16 blocks, op_summary row 0."}]}
