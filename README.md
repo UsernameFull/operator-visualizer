@@ -17,7 +17,16 @@ node scripts/start-viewer.mjs
 
 在「数据与溯源 → 诊断报告」预览当前函数的 PMU 指标、CAModel 指令热点和优化建议。多函数包可选择「全部函数」。点击「下载 Markdown」可保存包含指标依据和复测方法的报告。
 
-使用 GDN2 的八阶段样本可运行 `node scripts/start-viewer.mjs --capture examples/gdn2/profile.json`，打开首页后用函数下拉框切换阶段。
+## 可直接导入的采集 JSON
+
+| 平台和算子 | 回放包 | 采集内容 |
+| --- | --- | --- |
+| A3 · Triton GDN2 | [八阶段重采](examples/gdn2/profile.json) · [八阶段首次采集](examples/gdn2/first-capture/profile.json) | 每个包对应一次独立的采集批次，含八个函数的 CAModel 指令区间和真机 PMU。查看源码映射和片上回放时优先打开重采包。 |
+| 950DT · TileLang Flash Attention | [原始时间线](examples/tilelang_flash_attention/profiles/profile.json) | 872 条板端指令区间，附独立采集的 MemoryDetail 和 CAModel 端口波形。全流水采集报告了丢数。 |
+| 950DT · TileLang 地址探针 | [地址回放](examples/tilelang_flash_attention/profiles/address-run/profile.json) · [K 的 L1 读取](examples/tilelang_flash_attention/profiles/l1-k-read/profile.json) | 分别查看地址诊断运行和针对 K 的 10 条 L1 读取记录。 |
+| 950DT · TileLang MTE2 | [MTE2 复采](examples/tilelang_flash_attention/profiles/mte2-recheck.json) · [单 block 对照](examples/tilelang_flash_attention/profiles/mte2-block-control/profile.json) | 单 block 对照包有 200 条 MTE2 区间；每个包使用本次运行的周期原点。 |
+
+下载任一回放包，在页面中选择「导入自定义 JSON」。也可运行 `node scripts/start-viewer.mjs --capture examples/gdn2/profile.json`，在首页切换 GDN2 函数。TileLang 的[多 block 与单 block 对照统计](examples/tilelang_flash_attention/profiles/mte2-block-control/comparison.json)和[地址采集数值校验](examples/tilelang_flash_attention/profiles/address-run/reference-check.json)供核对实验结果。
 
 ## 导入采集目录
 
