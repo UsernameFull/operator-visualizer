@@ -19,6 +19,8 @@ node scripts/start-viewer.mjs
 
 ## 可直接导入的采集 JSON
 
+在页面顶部的数据源下拉框选择「GDN2 重采 · A3 Triton」或「TileLang 原始包 · 950 Flash Attention」即可打开随仓库提供的采集。GDN2 可在右侧选择八个内部函数。
+
 | 平台和算子 | 回放包 | 采集内容 |
 | --- | --- | --- |
 | A3 · Triton GDN2 | [八阶段重采](examples/gdn2/profile.json) · [八阶段首次采集](examples/gdn2/first-capture/profile.json) | 每个包对应一次独立的采集批次，含八个函数的 CAModel 指令区间和真机 PMU。查看源码映射和片上回放时优先打开重采包。 |

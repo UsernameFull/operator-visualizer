@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import attentionCapture from '../attn_fwd_a3_bundle.json';
+import gdn2Url from '../examples/gdn2/profile.json?url';
+import tileLangUrl from '../examples/tilelang_flash_attention/profiles/profile.json?url';
 import { CannDataModal } from './components/CannDataModal';
 import { ChipFillLegend } from './components/ChipFillLegend';
 import {
@@ -29,7 +31,7 @@ import {
 import { RightInspectorDrawer } from './components/RightInspectorDrawer';
 import type { LiveIrLineInfo } from './components/IrListing';
 import { getCannDatasetPresets } from './data/cannDatasets';
-import type { CapturePackage } from './data/importBundle';
+import { importCapture, type CapturePackage } from './data/importBundle';
 import { PIPE_COLORS, streamColor } from './data/chipGeometry';
 import {
   HARDWARE_PROFILES,
@@ -109,14 +111,30 @@ function PinIcon({ pinned }: { pinned: boolean }) {
   );
 }
 
+const bundledCaptures = {
+  gdn2: { label: 'GDN2 重采 · A3 Triton', url: gdn2Url },
+  tilelang: { label: 'TileLang 原始包 · 950 Flash Attention', url: tileLangUrl },
+};
+type BundledSource = keyof typeof bundledCaptures;
+type SourceId = CannDatasetProfileId | BundledSource;
+type OpenCapture = { capture: CapturePackage; stageIndex: number };
+
 export default function App({ initialCapture, initialCycle, initialChipView }: {
   initialCapture?: CapturePackage; initialCycle?: number; initialChipView?: boolean;
 }) {
-  const [capture, setCapture] = useState<CapturePackage>(() => initialCapture ?? {
-    label: attentionCapture.label,
-    stages: [{ id: attentionCapture.kernelName, profile: attentionCapture as CannArtifactBundle }],
-  });
-  const [stageIndex, setStageIndex] = useState(0);
+  const [packages, setPackages] = useState<{ custom: OpenCapture } & Partial<Record<BundledSource, OpenCapture>>>(() => ({
+    custom: { stageIndex: 0, capture: initialCapture ?? {
+      label: attentionCapture.label,
+      stages: [{ id: attentionCapture.kernelName, profile: attentionCapture as CannArtifactBundle }],
+    } },
+  }));
+  const [sourceId, setSourceId] = useState<SourceId>('custom');
+  const [loadingSource, setLoadingSource] = useState<BundledSource | null>(null);
+  const [sourceError, setSourceError] = useState('');
+  const sourceRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => sourceRequest.current?.abort(), []);
+  const packageId = sourceId === 'custom' || sourceId === 'gdn2' || sourceId === 'tilelang' ? sourceId : null;
+  const openPackage = packageId ? packages[packageId] : undefined;
   // Stable engine instances
   const storeRef = useRef<TimelineStore | null>(null);
   const vpRef = useRef<ViewportController | null>(null);
@@ -126,7 +144,7 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
   const d3SelectionRef = useRef<d3.Selection<HTMLCanvasElement, unknown, null, undefined> | null>(null);
 
   if (!storeRef.current) {
-    storeRef.current = new TimelineStore(capture.stages[0].profile);
+    storeRef.current = new TimelineStore(packages.custom.capture.stages[0].profile);
   }
   if (!vpRef.current) {
     vpRef.current = new ViewportController(storeRef.current);
@@ -202,7 +220,6 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
 
   const [hardwareProfileId, setHardwareProfileId] = useState<HardwareProfileId>(storeRef.current.hardwareProfile.id);
   const activeHardwareProfile = HARDWARE_PROFILES[hardwareProfileId];
-  const [datasetProfileId, setDatasetProfileId] = useState<CannDatasetProfileId>(storeRef.current.bundle.id);
   const [foldMicroOps, setFoldMicroOps] = useState<boolean>(true);
   const [dataModalOpen, setDataModalOpen] = useState<boolean>(false);
   const [dataRevision, setDataRevision] = useState<number>(0);
@@ -1717,7 +1734,6 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
         setHeatmapMode(false);
         setWindowHeatmap(null);
       }
-      setDatasetProfileId(bundle.id);
       setFoldMicroOps(store.foldMicroOps);
       setMode(store.mode);
 
@@ -1746,15 +1762,60 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
     [clearRangeSelection, focusDomain, selectEvent, setBufferFilter, setPlayhead, setTimelineScrollY, updateGmPages, updateLaneTreeUtilization]
   );
 
+  const cancelSourceLoad = () => {
+    sourceRequest.current?.abort();
+    sourceRequest.current = null;
+    setLoadingSource(null);
+    setSourceError('');
+  };
+
   const handleSelectPreset = (profileId: Exclude<CannDatasetProfileId, 'custom'>) => {
+    cancelSourceLoad();
     const presets = getCannDatasetPresets(hardwareProfileId);
     applyCannBundle(presets[profileId]);
+    setSourceId(profileId);
   };
 
   const handleImportCustomBundle = (next: CapturePackage) => {
+    cancelSourceLoad();
     applyCannBundle(next.stages[0].profile);
-    setCapture(next);
-    setStageIndex(0);
+    setPackages(previous => ({ ...previous, custom: { capture: next, stageIndex: 0 } }));
+    setSourceId('custom');
+  };
+
+  const selectSource = async (id: SourceId) => {
+    if (id !== 'custom' && id !== 'gdn2' && id !== 'tilelang') {
+      handleSelectPreset(id);
+      return;
+    }
+    cancelSourceLoad();
+    const saved = packages[id];
+    if (saved) {
+      applyCannBundle(saved.capture.stages[saved.stageIndex].profile);
+      setSourceId(id);
+      return;
+    }
+    if (id === 'custom') return;
+    const request = new AbortController();
+    sourceRequest.current = request;
+    setLoadingSource(id);
+    try {
+      const response = await fetch(bundledCaptures[id].url, { signal: request.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const raw = await response.json();
+      if (request.signal.aborted) return;
+      const capture = importCapture(raw, '');
+      applyCannBundle(capture.stages[0].profile);
+      setPackages(previous => ({ ...previous, [id]: { capture, stageIndex: 0 } }));
+      setSourceId(id);
+    } catch (error) {
+      if (!request.signal.aborted) setSourceError(`${bundledCaptures[id].label} 加载失败，重新选择可重试。${error instanceof Error ? error.message : ''}`);
+    } finally {
+      if (sourceRequest.current === request) {
+        sourceRequest.current = null;
+        setLoadingSource(null);
+      }
+    }
   };
 
   const updateTimelinePresentation = (nextMode: TimelineMode, nextFold: boolean) => {
@@ -2267,29 +2328,29 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
           {/* CANN Dataset Source Selector */}
           <select
             aria-label="CANN 数据源场景"
-            title={`当前数据源：${datasetProfileId === 'custom' ? capture.label : store.bundle.label}\n切换 CANN 采集场景`}
-            value={datasetProfileId}
-            onChange={(e) => {
-              const val = e.target.value as CannDatasetProfileId;
-              if (val === 'custom') applyCannBundle(capture.stages[stageIndex].profile);
-              else handleSelectPreset(val);
-            }}
+            title={`当前数据源：${openPackage?.capture.label ?? store.bundle.label}\n切换 CANN 采集场景`}
+            value={loadingSource ?? sourceId}
+            aria-busy={loadingSource !== null}
+            onChange={e => void selectSource(e.target.value as SourceId)}
             className="h-7 w-[168px] flex-none truncate text-[11.5px] font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer"
           >
             <option value="sim_full">CAModel + 编译表 (完整还原)</option>
             <option value="sim_no_debug">仅 CAModel Trace (无 -g/PlanMemory)</option>
             <option value="onchip_pmu">真机 msprof PMU + 静态 IR</option>
-            <option value="custom">自定义 JSON ({capture.label})</option>
+            {Object.entries(bundledCaptures).map(([id, { label }]) =>
+              <option key={id} value={id}>{loadingSource === id ? '正在加载 · ' : ''}{label}</option>)}
+            <option value="custom">自定义 JSON ({packages.custom.capture.label})</option>
           </select>
-          {datasetProfileId === 'custom' && capture.stages.length > 1 && (
-            <select aria-label="内部函数" title={capture.stages[stageIndex].profile.kernelName} value={stageIndex}
+          {sourceError && <span role="alert" className="text-xs text-red-600">{sourceError}</span>}
+          {!loadingSource && packageId && openPackage && openPackage.capture.stages.length > 1 && (
+            <select aria-label="内部函数" title={openPackage.capture.stages[openPackage.stageIndex].profile.kernelName} value={openPackage.stageIndex}
               className="h-7 w-40 flex-none truncate rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 text-xs cursor-pointer"
               onChange={e => {
                 const index = Number(e.target.value);
-                applyCannBundle(capture.stages[index].profile);
-                setStageIndex(index);
+                applyCannBundle(openPackage.capture.stages[index].profile);
+                setPackages(previous => ({ ...previous, [packageId]: { ...openPackage, stageIndex: index } }));
               }}>
-              {capture.stages.map(({ id }, index) => <option key={id} value={index}>{id}</option>)}
+              {openPackage.capture.stages.map(({ id }, index) => <option key={id} value={index}>{id}</option>)}
             </select>
           )}
 
@@ -3990,7 +4051,7 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
         onClose={() => setDataModalOpen(false)}
         activeBundle={store.bundle}
         tracks={store.tracks}
-        capture={datasetProfileId === 'custom' ? capture : undefined}
+        capture={openPackage?.capture}
         audit={store.audit}
         provenance={store.provenance}
         foldMicroOps={foldMicroOps}
