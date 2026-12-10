@@ -25,10 +25,10 @@ def site_list(profile):
     for core, sites in dump.get("operandAddresses", {}).items():
         for key, operands in sites.items():
             line = int(key)
-            if not dump["irTextLines"][line - 1].lstrip().startswith("pto.mte_"):
+            if not dump["irTextLines"][line - 1].lstrip().startswith(("pto.mte_", "pto.mad ")):
                 continue
             for op in operands:
-                if len(op.get("starts", [])) > 1 and not op.get("scopeFootprint"):
+                if len(op.get("starts", [])) != 1 and not op.get("scopeFootprint"):
                     result.append(dict(core=core, line=line, **op))
     return result
 
@@ -83,13 +83,16 @@ def instrument_site(profile, lines, operands, base):
     if "%apv_" in "\n".join(lines):
         raise ValueError("Probe SSA prefix collides with input")
     op = lines[index].strip()
-    # Native DMA signatures put source and destination in that order.
-    match = re.match(rf"(pto\.mte_\w+) ({SSA}), ({SSA})[, ]", op)
+    # Native DMA takes src,dst. MAD takes L0A,L0B,L0C; verify each cast's bank below.
+    mad = op.startswith("pto.mad ")
+    signature = rf"(pto\.mad) ({SSA}), ({SSA}), ({SSA})," if mad else rf"(pto\.mte_\w+) ({SSA}), ({SSA})[, ]"
+    match = re.match(signature, op)
     if not match:
-        raise ValueError("Expected native single-line DMA with two pointer operands")
+        raise ValueError("Unsupported native pointer signature")
     pointers = []
     for operand in operands:
-        ordinal = 1 if operand["direction"] == "read" else 2
+        ordinal = ({"L0A": 1, "L0B": 2, "L0C": 3}[operand["mem"]] if mad
+                   else 1 if operand["direction"] == "read" else 2)
         pointer = match[ordinal + 1]
         cast = re.fullmatch(rf"pto\.castptr ({SSA}) : i64 -> ({PTR})", defs.get(pointer, ""))
         bank = "ub" if operand["mem"].startswith("UB") else operand["mem"].lower()
@@ -138,12 +141,14 @@ def instrument_site(profile, lines, operands, base):
         emit(f"%apv_pos{j} = pto.addi %apv_row, %apv_base{j} : i64")
         emit(f"%apv_index{j} = pto.index_cast %apv_pos{j} signed : i64 -> index")
 
-    starts = [sorted(set(o["starts"])) for o in operands]
-    if math.prod(map(len, starts)) > 32 or any(type(v) is not int or v < 0 for ss in starts for v in ss):
-        raise ValueError("Expected up to 32 combinations of candidate byte addresses")
+    starts = [sorted(set(o.get("starts", []))) for o in operands]
+    if any(type(v) is not int or v < 0 for ss in starts for v in ss):
+        raise ValueError("Invalid candidate byte address")
+    # Fall back to recording the runtime pointer for unbounded or large candidate sets.
+    combinations = itertools.product(*starts) if math.prod(map(len, starts)) <= 32 else ()
     tagged = {}
     store = '"pto.store"(%apv_log, %apv_index{}, {}) : (!pto.ptr<i64, gm>, index, i64) -> ()'
-    for i, values in enumerate(itertools.product(*starts)):
+    for i, values in enumerate(combinations):
         test = None
         for j, value in enumerate(values):
             val = f"%apv_addr{i}_{j}"
@@ -180,13 +185,13 @@ def instrument_site(profile, lines, operands, base):
                      tagged=tagged, fallback=fallback, kind=match[1][4:])
 
 
-def make_program(profile, lines, selected, blocks):
+def make_program(profile, lines, selected, blocks, skipped=None):
     kernel = profile["kernelName"]
     head, types = entry(lines, kernel)
     grouped = {}
     for site in selected:
         # A split FixPipe destination has one native offset within each UB bank.
-        key = site["direction"]
+        key = (site["direction"], "UB" if site["mem"].startswith("UB") else site["mem"])
         group = grouped.setdefault(site["line"], {})
         if key in group:
             a = group[key]
@@ -212,7 +217,15 @@ def make_program(profile, lines, selected, blocks):
             output.append(line)
             original[len(output)] = n
             continue
-        extra, plan = instrument_site(profile, lines, list(grouped[n].values()), records)
+        try:
+            extra, plan = instrument_site(profile, lines, list(grouped[n].values()), records)
+        except ValueError as error:
+            if skipped is None:
+                raise
+            skipped.append(dict(irLine=n, reason=str(error)))
+            output.append(line)
+            original[len(output)] = n
+            continue
         at = len(output)
         plan["tagged"] = {at + k:v for k,v in plan["tagged"].items()}
         plan["fallback"] += at

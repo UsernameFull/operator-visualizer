@@ -133,9 +133,10 @@ export function CannDataModal({
   };
 
   const handleDownloadBundle = () => {
+    const original = capture?.stages[0].profile ?? activeBundle;
     const isPackage = capture && (capture.stages.length > 1 ||
-      capture.label !== activeBundle.label || capture.stages[0].id !== activeBundle.kernelName);
-    const data = isPackage ? capture : activeBundle;
+      capture.label !== original.label || capture.stages[0].id !== original.kernelName);
+    const data = isPackage ? capture : original;
     const blob = new Blob([JSON.stringify(data)], {
       type: 'application/json',
     });

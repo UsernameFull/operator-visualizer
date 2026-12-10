@@ -19,12 +19,12 @@ node scripts/start-viewer.mjs
 
 ## 可直接导入的采集 JSON
 
-在页面顶部的数据源下拉框选择「GDN2 重采 · A3 Triton」或「TileLang 原始包 · 950 Flash Attention」即可打开随仓库提供的采集。GDN2 可在右侧选择八个内部函数。
+在页面顶部的数据源下拉框选择「GDN2 重采 · A3 Triton」或「TileLang · 950 Flash Attention」。GDN2 可选择八个内部函数；TileLang 可切换同一函数的「原始运行」和「地址实采」。
 
 | 平台和算子 | 回放包 | 采集内容 |
 | --- | --- | --- |
 | A3 · Triton GDN2 | [八阶段重采](examples/gdn2/profile.json) | 含八个函数的 CAModel 指令区间、真机 PMU、源码映射和片上回放。 |
-| 950DT · TileLang Flash Attention | [原始时间线](examples/tilelang_flash_attention/profiles/profile.json) | 872 条板端指令区间，附独立采集的 MemoryDetail 和 CAModel 端口波形。全流水采集报告了丢数。 |
+| 950DT · TileLang Flash Attention | [原始运行和地址实采](examples/tilelang_flash_attention/profiles/profile.json) | 原始运行 872 条指令区间，附 MemoryDetail 和 CAModel 端口波形。地址实采 1,206 条区间，其中 144 条由分支 PC 和读回定位。两次时间线均报告丢数。 |
 
 下载任一回放包，在页面中选择「导入自定义 JSON」。也可运行 `node scripts/start-viewer.mjs --capture examples/gdn2/profile.json`，在首页切换 GDN2 函数。
 

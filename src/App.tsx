@@ -113,11 +113,11 @@ function PinIcon({ pinned }: { pinned: boolean }) {
 
 const bundledCaptures = {
   gdn2: { label: 'GDN2 重采 · A3 Triton', url: gdn2Url },
-  tilelang: { label: 'TileLang 原始包 · 950 Flash Attention', url: tileLangUrl },
+  tilelang: { label: 'TileLang · 950 Flash Attention', url: tileLangUrl },
 };
 type BundledSource = keyof typeof bundledCaptures;
 type SourceId = CannDatasetProfileId | BundledSource;
-type OpenCapture = { capture: CapturePackage; stageIndex: number };
+type OpenCapture = { capture: CapturePackage; stageIndex: number; useAddressReplay?: boolean };
 
 export default function App({ initialCapture, initialCycle, initialChipView }: {
   initialCapture?: CapturePackage; initialCycle?: number; initialChipView?: boolean;
@@ -1798,7 +1798,8 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
     cancelSourceLoad();
     const saved = packages[id];
     if (saved) {
-      applyCannBundle(saved.capture.stages[saved.stageIndex].profile);
+      const original = saved.capture.stages[saved.stageIndex].profile;
+      applyCannBundle(saved.useAddressReplay && original.addressReplay ? original.addressReplay : original);
       setSourceId(id);
       return;
     }
@@ -2355,9 +2356,23 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
               onChange={e => {
                 const index = Number(e.target.value);
                 applyCannBundle(openPackage.capture.stages[index].profile);
-                setPackages(previous => ({ ...previous, [packageId]: { ...openPackage, stageIndex: index } }));
+                setPackages(previous => ({ ...previous, [packageId]: { ...openPackage, stageIndex: index, useAddressReplay: false } }));
               }}>
               {openPackage.capture.stages.map(({ id }, index) => <option key={id} value={index}>{id}</option>)}
+            </select>
+          )}
+          {!loadingSource && packageId && openPackage?.capture.stages[openPackage.stageIndex].profile.addressReplay && (
+            <select aria-label="回放运行" title={store.bundle.captureSource?.addressProbe
+              ? `地址实采 · ${store.bundle.captureSource.addressProbe.sites} 个站点，${store.bundle.captureSource.addressProbe.resolvedIntervals} 条指令区间已定位。切换后从该次运行的起点播放。`
+              : '原始运行查看性能，地址实采查看探针定位的槽位。切换后从该次运行的起点播放。'}
+              className="h-7 shrink-0 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-1 text-xs"
+              value={openPackage.useAddressReplay ? 'probe' : 'original'} onChange={e => {
+                const useAddressReplay = e.target.value === 'probe';
+                const original = openPackage.capture.stages[openPackage.stageIndex].profile;
+                applyCannBundle(useAddressReplay ? original.addressReplay! : original);
+                setPackages(previous => ({ ...previous, [packageId]: { ...openPackage, useAddressReplay } }));
+              }}>
+              <option value="original">原始运行</option><option value="probe">地址实采</option>
             </select>
           )}
 
@@ -3648,7 +3663,7 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
             )
           ) : tooltip.hit.kind === 'unlocatedTransfers' ? (
             <>
-              <div className="font-semibold">{tooltip.hit.mod.title} · 搬运中的张量，槽位待定位</div>
+              <div className="font-semibold">{tooltip.hit.mod.title} · 访问槽位待定位</div>
               {tooltip.hit.transfers.map(({ev, hint, color}, i) => (
                 <div key={i}>
                   <span className="mr-1.5 inline-block h-2 w-2 rounded-sm" style={{backgroundColor: color}} />
@@ -3657,7 +3672,7 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
                   {hint.candidateOffsetsBytes?.length ? <div>候选起点 {hint.candidateOffsetsBytes.map(n => formatHexAddr(n / 1024)).join(' / ')}</div> : null}
                 </div>
               ))}
-              <div className="text-slate-500 dark:text-slate-400">格子和占用数值只计入已定位的范围。点击可选中搬运指令。</div>
+              <div className="text-slate-500 dark:text-slate-400">格子和占用数值只计入已定位的范围。点击可选中对应指令。</div>
             </>
           ) : tooltip.hit.kind === 'gmEmpty' ? (
             <div>{tooltip.hit.rowName} · {tooltip.hit.gap ? '行间空隙，本次采集未访问' : '超出该张量的分配范围'}</div>

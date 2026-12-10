@@ -4,12 +4,18 @@ import { executionProgress } from './ReplayProgress';
 import type { ChipHardwareProfile } from '../data/hardwareProfiles';
 import type { CannStaticBufferPlan } from '../types/cann';
 import type { BufferLiveState, BufferRegionDef, ByteColor, LocalAccessHint, RawPipelineEvent, MemModuleDef, MemoryAllocation, ModuleStat, PipelineEvent, UbTensorRange } from '../types/pipeline';
+export function addressEvidenceLabel(h: LocalAccessHint) {
+  if (h.scopeFootprint) return 'VF 静态覆盖';
+  if (h.addressEvidence === 'probe') return '地址实测';
+  if (h.addressEvidence === 'inferred') return '槽位推算';
+  return h.buffer && h.offsetBytes != null ? '已定位' : '';
+}
 export function accessLabel(h: LocalAccessHint) {
   const bytes = h.accessBytes == null ? undefined : h.accessBytes * (h.burstCount ?? 1);
   const size = bytes == null ? '字节数未知' : bytes % 1024 === 0 ? `${bytes / 1024} KiB` : `${bytes} B`;
   const slots = h.candidateOffsetsBytes;
-  return [h.direction === 'read' ? '读' : '写', h.buffer, h.allocation ? '分配范围内，访问字节未知' : size,
-    h.scopeFootprint ? '（VF 覆盖范围）' : '',
+  return [h.direction === 'read' ? '读' : '写', h.buffer, h.allocation ? `${size} · 分配范围内偏移未知` : size,
+    addressEvidenceLabel(h),
     h.burstCount ? `（${h.burstCount} 段）` : '', slots?.length ? `（${slots.length} 个候选槽）` : ''].filter(Boolean).join(' ');
 }
 
@@ -21,6 +27,8 @@ export function moduleAccessLabel(hints: LocalAccessHint[]) {
     const reading = direct.some(h => h.direction === 'read');
     const writing = direct.some(h => h.direction === 'write');
     parts.push(reading && writing ? '读写中' : reading ? '读取中' : '写入中');
+    if (direct.some(h => h.addressEvidence === 'probe')) parts.push('含实测地址');
+    if (direct.some(h => h.addressEvidence === 'inferred')) parts.push('含槽位推算');
   }
   if (scopes.length) {
     const buffers = new Set(scopes.map(h => h.buffer));

@@ -74,7 +74,8 @@ class AddressProbeTest(unittest.TestCase):
         profile = dict(simTrace=events, compilerDump=dict(pcToIrMap=pc_map, operandAddressesByPc={"AIC-0": writes},
                                                         memoryPlan=compiler["memoryPlan"]))
         blocks = 32
-        lines, plans, original, _, size = make_program(source, compiler["irTextLines"], site_list(source), blocks)
+        sites = [s for s in site_list(source) if compiler["irTextLines"][s["line"]-1].strip().startswith("pto.mte_")]
+        lines, plans, original, _, size = make_program(source, compiler["irTextLines"], sites, blocks)
         self.assertEqual(hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
                          "4491e062345a1ee84b7a29f957843a67be7da3182410cc5c6d5b9fea191cc8f5")
         words = (root / "readback.txt").read_text().split()
@@ -99,7 +100,7 @@ class AddressProbeTest(unittest.TestCase):
     def test_diagnostic_gm_load_uses_tir_when_original_trace_missed_the_site(self):
         src = two_slot_writer()
         src.update(simTrace=[], socVersion="Ascend950DT_9582")
-        src["compilerDump"].update(memoryPlan=[], pcToIrMap=[])
+        src["compilerDump"].update(memoryPlan=[], pcToIrMap=[], lineTableSource={"profiledBinarySha256": "a"*64})
         lines = src["compilerDump"]["irTextLines"]
         evidence = {10: {"kind": "mte_gm_l1_frac", "operands": [
             {"name": "input", "mode": 1}, {"name": "stage", "mode": 2}]}}
@@ -172,6 +173,22 @@ class AddressProbeTest(unittest.TestCase):
         probe_operands(spans, plan, (2,), 0)
         self.assertEqual(spans[0]["starts"], [2])
 
+    def test_runtime_offset_without_static_candidates_is_read_back_only(self):
+        src = two_slot_writer()
+        src["compilerDump"]["operandAddresses"]["AIC-0"]["10"][0].pop("starts")
+        sites = site_list(src)
+        self.assertEqual(len(sites), 1)
+        lines, plans, _, _, size = make_program(src, src["compilerDump"]["irTextLines"], sites, 2)
+        plan, = plans
+        self.assertFalse(plan["tagged"])
+        self.assertEqual(size, 8)
+        self.assertIn("pto.mte_gm_l1_frac %x, %ptr", lines[plan["fallback"]-1])
+        self.assertTrue(any('"pto.store"' in line and '%offset)' in line for line in lines))
+        spans = []
+        probe_operands(spans, plan, None, 0)
+        self.assertNotIn("addressEvidence", spans[0])
+        self.assertNotIn("starts", spans[0])
+
     def test_abi_validation_and_packing(self):
         types = ["!pto.ptr<i8, gm>", "i32", "!pto.ptr<i8, gm>"]
         args = [{"file": "input.bin"}, {"value": 19}, {"alias": 0, "offset": 4, "bytes": 2, "output": True}]
@@ -198,7 +215,10 @@ class AddressProbeTest(unittest.TestCase):
         sample = ROOT / "examples/tilelang_flash_attention/profiles/profile.json"
         src = json.loads(sample.read_text(encoding="utf-8"))
         _, plans, _, _, _ = make_program(src, src["compilerDump"]["irTextLines"], site_list(src), 32)
-        self.assertEqual(len(plans), 8)
+        self.assertEqual(len(plans), 10)
+        cube = [p for p in plans if p["kind"] == "mad"]
+        self.assertEqual(len(cube), 2)
+        self.assertTrue(all(p["operands"][0]["mem"] == "L0C" and len(p["tagged"]) == 2 for p in cube))
         fix = next(p for p in plans if p["kind"] == "mte_l0c_ub")
         spans = []
         probe_operands(spans, fix, next(iter(fix["tagged"].values())), 0)

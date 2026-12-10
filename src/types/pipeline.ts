@@ -48,6 +48,7 @@ export type BufferFilterGroup = 'all' | 'active' | 'aic' | 'aiv0' | 'aiv1';
 export type WatermarkBufferId = 'L1' | 'L0A' | 'L0B' | 'L0C' | 'UB0' | 'UB1';
 
 export interface LocalAccessHint {
+  addressEvidence?: 'probe' | 'inferred';
   bytes?: number;
   copyBlockBytes?: number;
   mem: WatermarkBufferId;
@@ -460,7 +461,7 @@ export interface ChipEvaluation {
 export interface UnlocatedTransfer {
   ev: PipelineEvent;
   hint: LocalAccessHint;
-  color: string;
+  color?: string;
 }
 
 export type ChipHit =

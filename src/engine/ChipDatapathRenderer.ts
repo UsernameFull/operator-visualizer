@@ -71,18 +71,19 @@ export function transferColor(event: PipelineEvent, routeKeys: readonly string[]
   return streamColor(transferStream(event, routeKeys, profile, progress)).hex;
 }
 
-/** Show named DMA endpoints without assigning their payload to an unobserved slot. */
+/** Candidate addresses identify operands, but do not establish any physical occupancy. */
 export function unlocatedTransfers(samples: ActiveEventSample[], profile: ChipHardwareProfile) {
   const byBank = new Map<string, UnlocatedTransfer[]>();
   for (const {ev, isStalled, payloadProgress} of samples) {
-    if (isStalled || ev.syncInstruction || ev.timestampOnly ||
-        !(ev.pipe === 'MTE1' || ev.pipe === 'MTE2' || ev.pipe === 'MTE3' || ev.pipe === 'FixP')) continue;
+    if (isStalled || ev.syncInstruction || ev.controlOperation || ev.timestampOnly) continue;
     for (const hint of ev.localAccessHints ?? []) {
-      if (!hint.buffer || hint.offsetBytes != null || hint.scopeFootprint) continue;
+      if (!hint.buffer || hint.offsetBytes != null) continue;
       const endpoint = hint.direction === 'read' ? 'srcLabel' : 'dstLabel';
       const route = ev.routes?.find(key => profile.busRoutes[key]?.[endpoint].split('/')[0] === hint.mem);
       if (!route) continue;
-      const entry = {ev, hint, color: transferColor(ev, [route], profile, payloadProgress)};
+      const operand = ev.vfOperands?.find(op => op.mem === hint.mem && op.buffer === hint.buffer && op.direction === hint.direction);
+      const color = hint.scopeFootprint ? (operand && streamColor(operand.stream).hex) : transferColor(ev, [route], profile, payloadProgress);
+      const entry = {ev, hint, color};
       const transfers = byBank.get(hint.mem);
       if (transfers) transfers.push(entry);
       else byBank.set(hint.mem, [entry]);
@@ -312,7 +313,7 @@ export function chipHitKey(hit: ChipHit | null): string | null {
     case 'surface':
       return `surface:${hit.id}`;
     case 'unlocatedTransfers':
-      return `unlocated:${hit.mod.id}:${hit.transfers.map(t => t.ev.id + t.color).join(',')}`;
+      return `unlocated:${hit.mod.id}:${hit.transfers.map(t => `${t.ev.id}/${t.color ?? ''}`).join(',')}`;
     case 'gmEmpty':
       return `gmEmpty:${hit.mod.id}:${hit.rowName}:${Boolean(hit.gap)}`;
     case 'gmAllocation':
@@ -1566,12 +1567,14 @@ export class ChipDatapathRenderer {
       ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
       ctx.font = '500 11px Inter, sans-serif';
       if (transfers) {
-        const {hint, color} = transfers.find(t => t.ev.id === this.selectedEventId) ?? transfers[0];
-        ctx.fillStyle = color;
-        ctx.fillRect(m.vp.x, m.y + 34, 8, 8);
+        const {hint, color} = transfers.find(t => t.ev.id === this.selectedEventId) ?? transfers.find(t => !t.hint.scopeFootprint) ?? transfers[0];
+        if (color) {
+          ctx.fillStyle = color;
+          ctx.fillRect(m.vp.x, m.y + 34, 8, 8);
+        }
         ctx.fillStyle = dark ? '#e2e8f0' : '#334155';
         const position = hint.candidateOffsetsBytes?.length ? '' : ' · 偏移未知';
-        const count = transfers.length > 1 ? ` · 共 ${transfers.length} 笔待定位` : '';
+        const count = transfers.length > 1 ? ` · ${transfers.length} 项待定位` : '';
         ctx.fillText(accessLabel(hint) + position + count, m.vp.x + 13, m.y + 42, m.vp.w - 13);
       } else if (hints.some(h => h.buffer)) {
         ctx.fillText(moduleAccessLabel(hints), m.x + 12, m.y + 42, m.w - 24);

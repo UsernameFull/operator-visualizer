@@ -13,12 +13,12 @@ interface Props {
 
 export function DiagnosticReportPanel({bundle, capture, tracks}: Props) {
   const [scope, setScope] = useState<'current' | 'all'>('current');
-  const current = capture?.stages.find(stage => stage.profile === bundle);
+  const current = capture?.stages.find(stage => stage.profile === bundle || stage.profile.addressReplay === bundle);
   const stageCount = capture?.stages.length ?? 0;
   const multi = !!current && stageCount > 1;
   const all = multi && scope === 'all';
   const reports = useMemo(() => {
-    const stages = all && capture ? capture.stages : [current ?? {id: bundle.kernelName, profile: bundle}];
+    const stages = all && capture ? capture.stages : [{id: current?.id ?? bundle.kernelName, profile: bundle}];
     return stages.map(stage => diagnoseStage(stage.id, stage.profile, tracks));
   }, [all, bundle, capture, current, tracks]);
   const title = all && capture ? capture.label : reports[0].stage;

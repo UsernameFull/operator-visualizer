@@ -11,7 +11,7 @@ description: 用 Ascend Profile Viewer 采集和展示 Ascend 算子性能。支
 
 对 TileLang Ascend PTO，在同一构建上分别采集真机 InstrTimeline 和 MemoryDetail，保留原生 MLIR、设备 ELF、TIR 源位置和分配日志，再用 `tools/import_tilelang_device.py` 打包。按实际 Python 文件和函数核对上游版本，独立 CAModel 端口波形附上对应 ELF。[TileLang 采集入口](README.md#tilelang-ascend-flash-attention)
 
-需要采集片上状态时，对原包执行 `tools/collect_tilelang_addresses.py profile.json --list`。发现轮转槽位后，从该次编译的 host 调用和运行器取得设备 ABI、原始输入和输出布局，按[真机地址采集指南](references/tilelang-addresses.md)运行通用采集器。工具生成探针、启动原核和诊断核、核对输出，并为诊断运行导出独立回放。验收时在新包的芯片页核对具体槽位、读写方向和搬运区间，同时列出只取得读回值的站点。
+需要片上回放时，先检查实际工具版本、原始指令字段和丢数日志。按[真机地址采集指南](references/tilelang-addresses.md)对每个设备入口列出待测操作，以相同输入和 ABI 采集全部支持的 DMA、FixPipe 和 Cube 动态操作数。逐项区分探针实测地址、编译固定范围、顺序推算、动态候选和 VF 静态覆盖。交付合并的 `viewer.json`；在页面切换「原始运行」与「地址实采」，每次运行用自己的指令、源码映射和时间原点。逐类抽查源端、连线、目的端和未定位提示，保留覆盖报告中的缺项。
 
 对 Triton 采集保留同构建的调试信息、Python 源文件和摘要。通过通用采集器生成源码映射，按可解码的 DMA 地址和字节范围生成片上回放；已有匹配归档可直接导入。遇到缺失项先尝试同批次的导出或匹配缓存，再逐阶段报告仍无法映射的范围。普通算子接入使用启动参数、批次清单和数据包。实际发现的共性导入或显示缺陷应在共享入口修复并回归。
 

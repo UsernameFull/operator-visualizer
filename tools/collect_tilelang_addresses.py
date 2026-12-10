@@ -28,6 +28,49 @@ def save(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def operand_coverage(profile):
+    """Count each local operand of each interval once, using the same precedence as replay."""
+    dump = profile["compilerDump"]
+    bindings = {(b["coreId"], b["pc"]): str(b["irLine"]) for b in dump["pcToIrMap"]}
+    by_opcode = defaultdict(Counter)
+    for ev in profile["simTrace"]:
+        if ev.get("syncOp") or ev["pipe"] not in ("MTE1", "MTE2", "MTE3", "FixP", "Cube", "Vector"):
+            continue
+        core, pc = ev["coreId"], ev["pc"]
+        ops = ev.get("operandAddresses")
+        if ops is None:
+            ops = dump.get("operandAddressesByPc", {}).get(core, {}).get(pc)
+        if ops is None:
+            ops = dump.get("operandAddresses", {}).get(core, {}).get(bindings.get((core, pc)), [])
+        counts = by_opcode[ev["mnemonic"]]
+        counts["intervals"] += 1
+        if not ops:
+            counts["withoutLocalOperands"] += 1
+        for op in ops:
+            starts = op.get("starts", [])
+            if op.get("scopeFootprint") or ev["mnemonic"] == "VF":
+                key = "scopeOperands"
+            elif len(starts) != 1:
+                key = "candidateOperands" if starts else "allocationOnly"
+            elif op.get("addressEvidence") == "probe":
+                key = "measuredOperands"
+            elif op.get("addressEvidence") == "inferred" or ev.get("memoryInference"):
+                key = "inferredOperands"
+            else:
+                key = "staticOperands"
+            counts[key] += 1
+    return dict(by_opcode)
+
+
+def viewer_package(original, diagnostic):
+    baseline = original["compilerDump"]["lineTableSource"]["profiledBinarySha256"]
+    if (diagnostic["captureSource"].get("baselineBinarySha256") != baseline or
+            any(original[k] != diagnostic[k] for k in ("kernelName", "socVersion")) or
+            original["captureSource"].get("boardCore") != diagnostic["captureSource"]["boardCore"]):
+        raise ValueError("Address replay does not match the baseline build, kernel, device or core")
+    return dict(original, addressReplay=diagnostic)
+
+
 def checked(cmd, root, log):
     with (root / log).open("w", encoding="utf-8") as out:
         print("Running", *map(str, cmd), flush=True)
@@ -87,6 +130,7 @@ def probe_operands(spans, plan, values, lane):
                 op.pop("starts", None)
             else:
                 op["starts"] = [values[i]]
+                op["addressEvidence"] = "probe"
 
 
 def vector_evidence(build, source):
@@ -116,7 +160,9 @@ def shared_dma_operands(source, evidence, build, events, pc_map, base):
         kind = row["kind"]
         if not kind.startswith("mte_"):
             continue
-        opcode = OPCODES[kind]
+        opcode = OPCODES.get(kind)
+        if not opcode:
+            continue
         if kind == "mte_gm_l1_frac":
             text = old["irTextLines"][n-1]
             mode = next((m for m in ("nd2nz", "dn2nz") if ", " + m + "," in text), None)
@@ -264,7 +310,8 @@ def replay(source, lines, plans, original, pc_map, observed, trace, log, core, e
     result = dict(id="custom",kernelName=source["kernelName"],label=source["kernelName"]+" · TileLang 地址实采",
                   shortLabel="地址实采",collectionMode="board_instr",socVersion=source["socVersion"],freqGHz=freq,
                   description="诊断内核运行的真机时间线，地址由分支 PC 和本次 GM 读回核对。",
-                  captureSource=dict(boardCore=core,simulatorCore=None,traceFiles=[str(trace/"trace.json")],
+                  captureSource=dict(boardCore=core,simulatorCore=None,traceFiles=["trace.json"],
+                                     baselineBinarySha256=old["lineTableSource"]["profiledBinarySha256"],
                                      cycleOrigin=origin,pmuDir=None,skippedLanes=skipped,
                                      frequencySource="OpBasicInfo",dataLoss="data loss" in log.lower()),
                   simTrace=events,compilerDump=dump)
@@ -274,7 +321,8 @@ def replay(source, lines, plans, original, pc_map, observed, trace, log, core, e
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("profile",type=Path, help="Original verified single-stage TileLang viewer profile")
-    cli.add_argument("--list",action="store_true",help="List dynamic DMA sites without an NPU")
+    cli.add_argument("--list",action="store_true",help="List probeable dynamic DMA and MAD operands without an NPU")
+    cli.add_argument("--instr-timeline-pipe", help="Optional msprof pipe filter, for example mte1 or 'mte1|cube'")
     cli.add_argument("--launch-template",type=Path,help="Create a JSON template in native device argument order")
     cli.add_argument("--buffer",help="Optional tensor name")
     cli.add_argument("--direction",choices=["read","write"])
@@ -282,10 +330,11 @@ def main():
     cli.add_argument("--pto-build",type=Path)
     cli.add_argument("--launch",type=Path,help="JSON with blocks and args in native PTO entry order")
     cli.add_argument("--output",type=Path,help="New evidence directory")
-    cli.add_argument("--core",type=int,default=0)
+    cli.add_argument("--core",type=int,help="Physical core group of the original InstrTimeline (defaults to that capture)")
     cli.add_argument("--workers",type=int,default=4)
     args = cli.parse_args()
     source = json.loads(args.profile.read_text(encoding="utf-8-sig"))
+    source.pop("addressReplay", None)  # Re-collect against the original, even from a combined package.
     if args.launch_template:
         _, types = entry(source["compilerDump"]["irTextLines"], source["kernelName"])
         fields = [dict(type=t, bytes=None) if t.startswith("!pto.ptr") else dict(type=t, value=None) for t in types]
@@ -296,10 +345,16 @@ def main():
                 and (not args.direction or op["direction"] == args.direction) and (not args.line or op["line"] == args.line)]
     if args.list:
         for op in selected:
-            print(op["core"],op["line"],op["mem"],op["buffer"],op["direction"],op["starts"])
+            print(op["core"],op["line"],op["mem"],op["buffer"],op["direction"],op.get("starts") or "readback only")
         return
     if not all((args.pto_build,args.launch,args.output)):
         cli.error("Collection requires --pto-build, --launch and --output")
+    board_core = source["captureSource"]["boardCore"]
+    if args.core is not None and args.core != board_core:
+        cli.error(f"Original InstrTimeline is for core {board_core}; import that core's trace before changing --core")
+    args.core = board_core
+    if args.instr_timeline_pipe and not set(args.instr_timeline_pipe.split("|")) <= {"mte1","mte2","mte3","cube","vector","fixp"}:
+        cli.error("Use pipe names separated by | (mte1,mte2,mte3,cube,vector,fixp)")
     evidence = source["compilerDump"]["lineTableSource"]
     src, elf = (args.pto_build / n for n in ("kernel.mlir","kernel.aibin"))
     if evidence["mlirSha256"] != _sha(src) or evidence["profiledBinarySha256"] != _sha(elf):
@@ -311,7 +366,10 @@ def main():
     blocks = layout["blocks"]
     _, types = entry(lines, source["kernelName"])
     normalize_launch(layout, types, args.launch.parent)
-    transformed, plans, original, types, count = make_program(source, lines, selected, blocks)
+    skipped = []
+    transformed, plans, original, types, count = make_program(source, lines, selected, blocks, skipped)
+    for site in skipped:
+        print(f"Skipped IR line {site['irLine']}: {site['reason']}", file=sys.stderr)
     if count > 2**27 or not count:
         raise ValueError("Invalid diagnostic buffer size (supported range: 1 to 2^27 int64 records)")
     root = args.output.resolve()
@@ -331,7 +389,8 @@ def main():
              "-L"+str(cann/"lib64"),"-lascendcl","-o",root/"launch.so"],root,"host-build.log")
     runner = [sys.executable,TOOLS/"tilelang_probe_launch.py",root]
     checked([*runner,"baseline"],root,"baseline.log")
-    checked(["msprof","op","--kernel-name="+source["kernelName"],"--aic-metrics=InstrTimeline","--warm-up=0",
+    pipe_filter = ["--instr-timeline-pipe=" + args.instr_timeline_pipe] if args.instr_timeline_pipe else []
+    checked(["msprof","op","--kernel-name="+source["kernelName"],"--aic-metrics=InstrTimeline",*pipe_filter,"--warm-up=0",
              "--launch-count=1","--output="+str(root/"board"),*runner,"probe"],root,"board.log")
     if (root/"baseline-outputs.json").read_bytes() != (root/"probe-outputs.json").read_bytes():
         raise ValueError("Marked outputs differ between the original and diagnostic launches")
@@ -357,12 +416,16 @@ def main():
                            fallbackIntervals=hits[plan["fallback"]],
                            observedOffsets={str(lane): sorted(values) for lane, values in seen.items()},
                            **inferred.get(plan["operands"][0]["line"], {})))
+    profile["captureSource"]["addressProbe"] = dict(sites=len(plans), resolvedIntervals=mapped,
+        timelinePipes=args.instr_timeline_pipe or "all", outputsMatched=True)
     save(root/"coverage.json", dict(core=args.core, binarySha256=pc_map["binarySha256"],
+         operandsByOpcode=operand_coverage(profile), skippedSites=skipped,
          dataLoss=profile["captureSource"]["dataLoss"], intervals=len(profile["simTrace"]),
          alignmentScope=dict(blocks=blocks, cubeCores=cube_cores),
          resolvedIntervals=mapped, sites=totals))
     save(root/"profile.json",profile)
-    print(f"{len(plans)} DMA sites, {len(profile['simTrace'])} captured intervals, {mapped} address-resolved intervals")
+    save(root/"viewer.json", viewer_package(source, profile))
+    print(f"{len(plans)} probe sites, {len(profile['simTrace'])} captured intervals, {mapped} address-resolved intervals")
 
 
 if __name__ == "__main__":

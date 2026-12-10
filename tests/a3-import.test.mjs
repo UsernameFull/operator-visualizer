@@ -268,6 +268,34 @@ test('fused vector initialization fills only UB0 and has no aggregate UB read at
   }
 });
 
+test('combined capture draws verified local endpoints on the diagnostic clock across every instrumented pipe', () => {
+  const raw = JSON.parse(readFileSync(new URL('../examples/tilelang_flash_attention/profiles/profile.json', import.meta.url)));
+  const {profile: original} = importCapture(raw, '').stages[0];
+  const probe = original.addressReplay;
+  const store = new TimelineStore(probe);
+  assert.equal(original.simTrace.length, 872);
+  assert.ok(original.onChipPmu && !probe.onChipPmu && original.captureSource.cycleOrigin !== probe.captureSource.cycleOrigin);
+  const measured = store.events.filter(ev => ev.localAccessHints?.some(h => h.addressEvidence === 'probe'));
+  assert.equal(measured.length, probe.captureSource.addressProbe.resolvedIntervals);
+  assert.deepEqual(new Set(measured.map(ev => ev.pipe)), new Set(['MTE1', 'MTE2', 'MTE3', 'FixP', 'Cube']));
+  for (const ev of measured) {
+    const frame = store.evaluateAtTime(ev.start + .55 * (ev.end - ev.start));
+    for (const hint of ev.localAccessHints.filter(h => h.addressEvidence === 'probe')) {
+      const mod = store.hardwareProfile.memModules[hint.mem];
+      const slots = frame.modStats[hint.mem].addressSlots;
+      const pos = (hint.offsetBytes + .5) * slots.length / (mod.capKiB * 1024);
+      const segment = slots[Math.floor(pos)].find(s => s.start <= pos % 1 && pos % 1 < s.end);
+      const routes = ev.routes.filter(k => store.hardwareProfile.busRoutes[k][hint.direction === 'read' ? 'srcLabel' : 'dstLabel'].split('/')[0] === hint.mem);
+      assert.ok(routes.length && (segment?.filled || segment?.readOnly || segment?.tensorReserved), ev.pc);
+      assert.equal(streamColor(segment.region.stream).hex, transferColor(ev, routes, store.hardwareProfile, .55), ev.pc);
+    }
+  }
+  assert.ok(store.events.filter(ev => ev.mnemonic === 'VF').every(ev =>
+    ev.localAccessHints?.every(h => h.scopeFootprint && !h.addressEvidence)));
+  raw.addressReplay.captureSource.baselineBinarySha256 = '0'.repeat(64);
+  assert.throws(() => importCapture(raw, ''), /不匹配/);
+});
+
 test('original board trace identifies unlocated DMA endpoints without painting candidate slots', () => {
   const store = new TimelineStore(tileLangCapture('profile.json'));
   const profile = store.hardwareProfile;

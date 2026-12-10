@@ -2,6 +2,7 @@ import type { CannStaticBufferPlan } from '../types/cann';
 import type { BusRouteDef, LocalAccessHint, PipelineEvent } from '../types/pipeline';
 import type { ChipHardwareProfile } from '../data/hardwareProfiles';
 import { ubOperandBytes } from './UbTensorPlan';
+import { addressEvidenceLabel } from './AddressMemory';
 
 const hex = (bytes: number) => '0x' + bytes.toString(16);
 const range = (start: number, bytes: number) => `[${hex(start)}, ${hex(start + bytes)})`;
@@ -24,7 +25,7 @@ function localAddress(ev: PipelineEvent, h: LocalAccessHint, plan: ReadonlyMap<s
     return r && r.offsetKiB * 1024 <= h.offsetBytes && h.offsetBytes < (r.offsetKiB + r.sizeKiB) * 1024;
   });
   const name = slots?.length === 1 ? slots[0] : buffer;
-  const label = h.scopeFootprint ? name + '（VF 覆盖）' : name;
+  const label = h.scopeFootprint ? name + '（VF 覆盖）' : h.addressEvidence ? name + '（' + addressEvidenceLabel(h) + '）' : name;
   if (h.candidateOffsetsBytes?.length) {
     return `${label} · ${h.candidateOffsetsBytes.length} 个候选槽 ${h.candidateOffsetsBytes.map(hex).join(' / ')}`;
   }

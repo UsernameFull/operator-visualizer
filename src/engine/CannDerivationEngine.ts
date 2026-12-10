@@ -634,11 +634,11 @@ export function deriveFromCannArtifacts(
 
     let hints = rec.localAccessHints;
     let resolved;
-    const site = rec.operandAddresses ?? (binding && compiler?.operandAddresses?.[rec.coreId]?.[binding.irLine])
-      ?? compiler?.operandAddressesByPc?.[rec.coreId]?.[rec.pc];
+    const site = rec.operandAddresses ?? compiler?.operandAddressesByPc?.[rec.coreId]?.[rec.pc]
+      ?? (binding && compiler?.operandAddresses?.[rec.coreId]?.[binding.irLine]);
     if (site?.length) {
-      if (!siteHints.has(site)) siteHints.set(site, site.map(({mem, direction, buffer, starts, accessBytes, burstCount, strideBytes, baseBytes, sizeBytes, scopeFootprint}) => ({
-        mem, direction, buffer, accessBytes, burstCount, strideBytes, scopeFootprint: rec.mnemonic === 'VF' || scopeFootprint,
+      if (!siteHints.has(site)) siteHints.set(site, site.map(({mem, direction, buffer, starts, accessBytes, burstCount, strideBytes, baseBytes, sizeBytes, scopeFootprint, addressEvidence}) => ({
+        mem, direction, buffer, accessBytes, burstCount, strideBytes, addressEvidence, scopeFootprint: rec.mnemonic === 'VF' || scopeFootprint,
         allocation: starts?.length ? undefined : {start: baseBytes, bytes: sizeBytes},
         offsetBytes: starts?.length === 1 ? starts[0] : undefined,
         candidateOffsetsBytes: starts && starts.length > 1 ? starts : undefined,

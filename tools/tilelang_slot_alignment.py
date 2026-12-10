@@ -192,7 +192,7 @@ def infer_l1_slots(source, profile, plans, original, csv_path, blocks, cube_core
     sites = {p["operands"][0]["line"]: p for p in plans if p["kind"] == "mte_gm_l1_frac"
              and len(p["operands"]) == 1 and len(p["loops"]) == 1 and p["lanes"] == 1
              and p["operands"][0]["core"] == "AIC-0" and p["operands"][0]["mem"] == "L1"
-             and p["operands"][0]["direction"] == "write"}
+             and p["operands"][0]["direction"] == "write" and p["operands"][0].get("starts")}
     if not sites:
         return {}
     tables = uniform_readback(csv_path, sites, blocks)
@@ -231,7 +231,7 @@ def infer_l1_slots(source, profile, plans, original, csv_path, blocks, cube_core
                 continue
             site = schedule[min(positions)][0]
             iterations = sorted({schedule[p][1] for p in positions})
-            ev["operandAddresses"] = [dict(op, starts=starts)]
+            ev["operandAddresses"] = [dict(op, starts=starts, addressEvidence="inferred")]
             ev["memoryInference"] = (f"槽位推算 · 同次启动 {blocks} 个 block 的地址读回一致。"
                 f"按同核 MTE2 区间和编译顺序匹配，可能的循环下标为 {', '.join(map(str, iterations))}。")
             counts = totals.setdefault(site, dict(inferredIntervals=0, narrowedIntervals=0))

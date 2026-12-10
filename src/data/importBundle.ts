@@ -66,6 +66,10 @@ export function importBundle(input: unknown, fallbackSoc: string): CannArtifactB
     throw new Error('PMU 的 Block 或子核冲突计数表无效。');
   }
   const dump = parsed.compilerDump;
+  const probe = parsed.captureSource?.addressProbe;
+  if (probe !== undefined && (!record(probe) || !Number.isSafeInteger(probe.sites) || probe.sites < 1 ||
+      !Number.isSafeInteger(probe.resolvedIntervals) || probe.resolvedIntervals < 0 || probe.resolvedIntervals > simTrace.length ||
+      typeof probe.timelinePipes !== 'string' || probe.outputsMatched !== true)) throw new Error('地址探针覆盖信息无效。');
   const caps = resolveHardwareProfile(parsed.socVersion ?? pmu?.socVersion ?? fallbackSoc).bufferCaps;
   function validOperand(op: LocalOperandAddress) {
     if (!op || !Object.hasOwn(caps, op.mem) || typeof op.buffer !== 'string' || !op.buffer ||
@@ -77,6 +81,9 @@ export function importBundle(input: unknown, fallbackSoc: string): CannArtifactB
         burstCount < 1 || burstCount > 4095 || !Number.isSafeInteger(strideBytes) || strideBytes < 0 ||
         (burstCount > 1 && strideBytes < accessBytes)) return false;
     const extent = accessBytes + (burstCount - 1) * strideBytes;
+    if (op.addressEvidence !== undefined &&
+        !(op.addressEvidence === 'probe' && op.starts?.length === 1 && !op.scopeFootprint ||
+          op.addressEvidence === 'inferred' && op.starts?.length)) return false;
     return extent <= op.sizeBytes && (op.starts === undefined || Array.isArray(op.starts) &&
       op.starts.every(n => Number.isSafeInteger(n) && n >= op.baseBytes && n + extent <= op.baseBytes + op.sizeBytes));
   }
@@ -153,7 +160,7 @@ export function importBundle(input: unknown, fallbackSoc: string): CannArtifactB
         ? 'camodel_full'
         : 'camodel_trace_only';
 
-  return {
+  const bundle: CannArtifactBundle = {
     id: 'custom',
     label: parsed.label || '自定义 CANN 数据包',
     shortLabel: parsed.shortLabel || '自定义导入',
@@ -169,4 +176,16 @@ export function importBundle(input: unknown, fallbackSoc: string): CannArtifactB
     compilerDump: dump && { ...dump, memoryPlan: dump.memoryPlan ?? [], irTextLines: dump.irTextLines ?? [], pcToIrMap: dump.pcToIrMap ?? [] },
     onChipPmu: parsed.onChipPmu,
   };
+  if (parsed.addressReplay !== undefined) {
+    const raw = parsed.addressReplay;
+    const baseline = dump?.lineTableSource?.profiledBinarySha256;
+    if (!record(raw) || raw.addressReplay !== undefined || !baseline || !/^[a-f0-9]{64}$/i.test(baseline) ||
+        raw.captureSource?.baselineBinarySha256 !== baseline || raw.kernelName !== bundle.kernelName ||
+        raw.socVersion !== bundle.socVersion || raw.captureSource.boardCore !== bundle.captureSource?.boardCore ||
+        !/^[a-f0-9]{64}$/i.test(raw.compilerDump?.lineTableSource?.profiledBinarySha256 ?? '') || !raw.simTrace?.length) {
+      throw new Error('地址实采回放与原始采集的内核、设备、核号或构建标识不匹配。');
+    }
+    bundle.addressReplay = importBundle(raw, bundle.socVersion);
+  }
+  return bundle;
 }

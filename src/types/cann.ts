@@ -21,6 +21,7 @@ export interface CannSyncOpMeta {
  * Deliberately excludes human-authored semantics (iterId, Ping/Pong slot, version, routes, stallReason, sync edges).
  */
 export interface LocalOperandAddress {
+  addressEvidence?: 'probe' | 'inferred';
   mem: WatermarkBufferId; direction: 'read' | 'write'; buffer: string;
   baseBytes: number; sizeBytes: number; starts?: number[]; accessBytes?: number;
   burstCount?: number; strideBytes?: number;
@@ -146,8 +147,12 @@ export interface InstructionProfile {
 
 /** Complete minimal CANN raw artifact bundle accepted by the reconstruction engine. */
 export interface CannArtifactBundle {
+  /** Independent run of an instrumented version of this kernel, with its own PC map and clock. */
+  addressReplay?: CannArtifactBundle;
   memoryWave?: { file: string; binCycles: number; endCycle: number; ports: { name: string; active: number[] }[] };
   captureSource?: {
+    baselineBinarySha256?: string;
+    addressProbe?: {sites: number; resolvedIntervals: number; timelinePipes: string; outputsMatched: boolean};
     boardCore?: number;
     dataLoss?: boolean;
     traceFiles: string[];
@@ -170,6 +175,7 @@ export interface CannArtifactBundle {
   instructionProfile?: InstructionProfile;
   /** Optional BiSheng / HIVM / PTO compiler artifacts */
   compilerDump?: {
+    lineTableSource?: {profiledBinarySha256?: string; mlirSha256?: string};
     ubTensorPlan?: {
       kernel: string;
       profiledBinarySha256: string;
