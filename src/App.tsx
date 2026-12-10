@@ -3589,11 +3589,11 @@ export default function App({ initialCapture, initialCycle, initialChipView }: {
                   <span className="font-mono text-[10px]">{tooltip.hit.memId}</span>
                 </div>
                 <div className="font-mono text-[10px] text-slate-700 dark:text-slate-200 mt-1 tabular-nums">
-                  重叠地址: [{formatKiB(tooltip.hit.conflict.addrStartKiB)}, {formatKiB(tooltip.hit.conflict.addrEndKiB)}) ·{' '}
+                  重叠地址: [{formatHexAddr(tooltip.hit.conflict.addrStartKiB)}, {formatHexAddr(tooltip.hit.conflict.addrEndKiB)}) ·{' '}
                   <b>{formatKiB(tooltip.hit.conflict.overlapKiB)}</b>
                 </div>
                 <div className="font-mono text-[10px] text-slate-600 dark:text-slate-300 tabular-nums">
-                  重叠时长: [{fmtTime(tooltip.hit.conflict.tStart)} → {fmtTime(tooltip.hit.conflict.tEnd)}] (
+                  重叠时段: [{fmtTime(tooltip.hit.conflict.tStart)}, {fmtTime(tooltip.hit.conflict.tEnd)}) (
                   {fmtTime(tooltip.hit.conflict.overlapDur)} {unitLabel})
                 </div>
                 <div className="mt-1 pt-1 border-t border-slate-200 dark:border-slate-700 text-[10px] space-y-0.5">

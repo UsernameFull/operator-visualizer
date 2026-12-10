@@ -354,7 +354,7 @@ export class TimelineStore {
           producerEventId: null, producerName: '', consumerEventIds: [], consumerName: '',
           irLine: null, reuseGap: null, prevAllocId: null, hasConflict: false,
         }));
-        const data = analyzeSingleBuffer(mem, [...inferred, ...allocations], [], this.maxTime, this.hardwareProfile.bufferCaps[mem]);
+        const data = analyzeSingleBuffer(mem, [...inferred, ...allocations], [], this.maxTime, this.hardwareProfile.bufferCaps[mem], 'physical-buffer');
         data.accessRanges = this.events.flatMap(ev => (ev.localAccessHints ?? []).flatMap(hint =>
           (hint.mem === mem ? accessSegments(hint) : []).map(offsetBytes =>
             ({eventId: ev.id, start: ev.start + this.getEventStallSpan(ev), end: ev.end, offsetBytes, hint}))));

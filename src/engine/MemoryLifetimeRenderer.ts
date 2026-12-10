@@ -614,13 +614,13 @@ export class MemoryLifetimeRenderer {
 
     // 7. Lifetime Conflict Overlap Hazard Regions (Crimson Diagonal Hatch)
     for (const conf of dataset.conflicts) {
-      if (conf.tEnd < viewStart || conf.tStart > viewEnd) continue;
+      if (conf.tEnd <= viewStart || conf.tStart >= viewEnd) continue;
       const x1 = Math.max(0, currentXScale(conf.tStart));
       const x2 = Math.min(w, currentXScale(conf.tEnd));
-      const rw = Math.max(4, x2 - x1);
+      const rw = Math.max(1, x2 - x1);
       const yTop = this.addrToY(plot, conf.addrEndKiB);
       const yBot = this.addrToY(plot, conf.addrStartKiB);
-      const rh = Math.max(4, yBot - yTop);
+      const rh = Math.max(1, yBot - yTop);
       const isHov =
         opts.hoveredHit?.kind === 'conflict' && opts.hoveredHit.conflict.id === conf.id;
 
@@ -898,9 +898,9 @@ export class MemoryLifetimeRenderer {
         const c = dataset.conflicts[i];
         if (
           t >= c.tStart &&
-          t <= c.tEnd &&
+          t < c.tEnd &&
           addrKiB >= c.addrStartKiB &&
-          addrKiB <= c.addrEndKiB
+          addrKiB < c.addrEndKiB
         ) {
           return { kind: 'conflict', memId: dataset.memId, conflict: c };
         }

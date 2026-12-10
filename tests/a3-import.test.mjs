@@ -6,7 +6,7 @@ import { STREAM_COLORS, streamColor, UB_ACCESS_COLORS, vectorUbAccess } from '..
 import { ASCEND_A3_DATASET_PRESETS, CANN_DATASET_PRESETS } from '../src/data/cannDatasets.ts';
 import { activeGmPage, chipMemorySlots, slotBar, transferColor, vfRouteOperands } from '../src/engine/ChipDatapathRenderer.ts';
 import { transferAddresses } from '../src/engine/TransferAddresses.ts';
-import { accessSegments, addressSlotFill, moduleAccessLabel } from '../src/engine/AddressMemory.ts';
+import { accessSegments, addressLifetimes, addressSlotFill, moduleAccessLabel } from '../src/engine/AddressMemory.ts';
 import { evaluateGmTransfers, gmAddressRuns, gmInstructionLabel, gmRoute, indexGmTransfers, gmCoveredBytes, gmTransferTotals } from '../src/engine/GmTransfers.ts';
 import { LANE_HEIGHT, TimelineStore } from '../src/engine/TimelineStore.ts';
 import { ubTensorLifetimes } from '../src/engine/UbTensorPlan.ts';
@@ -542,6 +542,52 @@ test('a custom static PC map does not imply eight executed iterations or a sampl
   assert.equal(store.events.length, symbols.length);
   assert.equal(store.edges.length, 0);
   assert.equal(store.audit.inferredIterations, 0);
+});
+
+test('a compiler buffer name does not widen a strided operand into its unused bytes', () => {
+  const regions = new Map([['L1/P', {id: 'L1/P', mem: 'L1', addressKiB: [0, 16 / 1024]}]]);
+  const event = (id, direction, spans) => ({
+    id, start: id, end: id + 1, pipe: 'MTE1',
+    memoryOperands: {reads: direction === 'read' ? ['L1/P'] : [], writes: direction === 'write' ? ['L1/P'] : []},
+    localRanges: spans.map(([start, end]) => ({bufId: 'L1/P', direction, start, end})),
+  });
+  const write = event(1, 'write', [[0, 4], [8, 12]]);
+  const read = event(4, 'read', [[8, 12]]);
+  const lives = addressLifetimes([write, read], regions, 10);
+  assert.deepEqual(lives.map(l => [l.region.addressKiB.map(k => k * 1024), l.start, l.end, l.readers.length]),
+    [[[0, 4], 1, 2, 0], [[8, 12], 1, 5, 1]]);
+  assert.deepEqual(lives.map(l => l.writePart), [{offset: 0, length: 4, total: 8}, {offset: 4, length: 4, total: 8}]);
+});
+
+test('physical buffer reuse keeps one residence across overlapping writes and reports a distinct overlapping owner', () => {
+  const alloc = (id, bufId, lo, hi, birth, death) => ({id, bufId, tensorName: bufId, kind: 'tensor',
+    addrStartKiB: lo / 1024, addrEndKiB: hi / 1024, birth, death});
+  const records = [
+    alloc('a1', 'A', 0, 16, 0, 5), alloc('a2', 'A', 0, 16, 3, 12), alloc('a3', 'A', 0, 16, 4, 7),
+    alloc('b', 'B', 15, 20, 6, 8), alloc('adjacent', 'C', 20, 24, 6, 8),
+    alloc('after', 'D', 0, 16, 12, 13), alloc('a4', 'A', 0, 16, 13, 15),
+  ];
+  const d = analyzeSingleBuffer('UB0', records, [], 15, 256, 'physical-buffer');
+  assert.deepEqual(d.conflicts.map(c => [c.allocAId, c.allocBId, c.tStart, c.tEnd, c.overlapKiB * 1024]),
+    [['a2', 'b', 6, 8, 1]]);
+  assert.deepEqual(records.filter(a => a.hasConflict).map(a => a.id), ['a2', 'a3', 'b']);
+  assert.equal(d.stats.minReuseGap, 1);
+  assert.equal(records.find(a => a.id === 'a4').prevAllocId, 'a2');
+  const versions = analyzeSingleBuffer('UB0', records, [], 15, 256, 'logical-version');
+  assert.ok(versions.conflicts.some(c => c.allocAId === 'a1' && c.allocBId === 'a2'));
+});
+
+test('950 original capture has no overlapping distinct buffer allocations in any on-chip bank', () => {
+  const raw = JSON.parse(readFileSync(new URL('../examples/tilelang_flash_attention/profiles/profile.json', import.meta.url)));
+  const store = new TimelineStore(importCapture(raw, '').stages[0].profile);
+  assert.equal(store.events.length, 872);
+  for (const dataset of Object.values(store.getMemoryDatasets('compact'))) {
+    assert.ok(dataset.accessRanges.length > 0, dataset.memId);
+    if (dataset.memId === 'L0C') assert.equal(dataset.allocations.length, 0); // Only candidate slots in this run.
+    else assert.ok(dataset.allocations.length > 0, dataset.memId);
+    assert.equal(dataset.conflicts.length, 0, dataset.memId);
+    assert.ok(dataset.stats.minReuseGap === null || dataset.stats.minReuseGap >= 0, dataset.memId);
+  }
 });
 
 test('memory overview measures simultaneous peaks and preserves single-byte conflicts and gaps', () => {

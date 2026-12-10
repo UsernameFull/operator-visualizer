@@ -647,7 +647,8 @@ export function analyzeSingleBuffer(
   allocations: MemoryAllocation[],
   spills: MemorySpillLink[],
   maxTime: number,
-  capKiB: number
+  capKiB: number,
+  identity: 'logical-version' | 'physical-buffer' = 'logical-version'
 ): MemoryBufferDataset {
   const meta = MEMORY_BUFFER_METAS[memId];
 
@@ -655,6 +656,9 @@ export function analyzeSingleBuffer(
 
   const bySlot = new Map<string, MemoryAllocation[]>();
   for (const alloc of allocations) {
+    alloc.hasConflict = false;
+    alloc.reuseGap = null;
+    alloc.prevAllocId = null;
     if (alloc.kind === 'reserved' || alloc.kind === 'inferred') continue;
     const key = JSON.stringify([alloc.bufId, alloc.addrStartKiB, alloc.addrEndKiB]);
     const list = bySlot.get(key);
@@ -662,37 +666,49 @@ export function analyzeSingleBuffer(
     else bySlot.set(key, [alloc]);
   }
 
+  type Residence = { first: MemoryAllocation; last: MemoryAllocation; accesses: MemoryAllocation[] };
+  const residences: Residence[] = [];
   const positiveOrNegGaps: number[] = [];
   for (const list of bySlot.values()) {
-    list.sort((a, b) => a.birth - b.birth);
-    for (let i = 1; i < list.length; i++) {
-      const prev = list[i - 1];
-      const cur = list[i];
-      if (prev.spillId && prev.spillId === cur.spillId) continue;
-      const gap = round1(cur.birth - prev.death);
-      cur.reuseGap = gap;
-      cur.prevAllocId = prev.id;
-      positiveOrNegGaps.push(gap);
+    let residence: Residence | undefined;
+    for (const cur of list) {
+      // Imported instructions can read and write the same physical slot in flight.
+      // PC occurrences alone do not identify independently live tensor versions.
+      if (identity === 'physical-buffer' && residence && cur.birth < residence.last.death) {
+        residence.accesses.push(cur);
+        if (cur.death > residence.last.death) residence.last = cur;
+        continue;
+      }
+      const prev = residence?.last;
+      if (prev && !(prev.spillId && prev.spillId === cur.spillId)) {
+        cur.reuseGap = round1(cur.birth - prev.death);
+        cur.prevAllocId = prev.id;
+        positiveOrNegGaps.push(cur.reuseGap);
+      }
+      residence = {first: cur, last: cur, accesses: [cur]};
+      residences.push(residence);
     }
   }
 
   const conflicts: MemoryConflict[] = [];
-  const activeTensors = allocations.filter((a) => a.kind !== 'reserved' && a.kind !== 'inferred');
-  for (let i = 0; i < activeTensors.length; i++) {
-    const a = activeTensors[i];
-    for (let j = i + 1; j < activeTensors.length; j++) {
-      const b = activeTensors[j];
-      if (b.birth >= a.death) break;
-      const tStart = Math.max(a.birth, b.birth);
-      const tEnd = Math.min(a.death, b.death);
+  residences.sort((a, b) => a.first.birth - b.first.birth);
+  for (let i = 0; i < residences.length; i++) {
+    const left = residences[i], a = left.first;
+    for (let j = i + 1; j < residences.length; j++) {
+      const right = residences[j], b = right.first;
+      if (b.birth >= left.last.death) break;
+      if (identity === 'physical-buffer' && a.bufId === b.bufId) continue;
+      const tStart = b.birth;
+      const tEnd = Math.min(left.last.death, right.last.death);
       if (tEnd <= tStart) continue;
 
       const addrStart = Math.max(a.addrStartKiB, b.addrStartKiB);
       const addrEnd = Math.min(a.addrEndKiB, b.addrEndKiB);
       if (addrEnd <= addrStart) continue;
 
-      a.hasConflict = true;
-      b.hasConflict = true;
+      for (const access of [...left.accesses, ...right.accesses]) {
+        if (access.birth < tEnd && tStart < access.death) access.hasConflict = true;
+      }
       conflicts.push({
         id: `conf_${memId}_${conflicts.length + 1}`,
         memId,
@@ -702,14 +718,14 @@ export function analyzeSingleBuffer(
         addrEndKiB: addrEnd,
         overlapKiB: addrEnd - addrStart,
         overlapDur: tEnd - tStart,
-        allocAId: a.id,
+        allocAId: left.accesses.find(access => access.birth <= tStart && access.death > tStart)!.id,
         allocBId: b.id,
-        allocALabel: `${a.tensorName} (${a.bufId})`,
-        allocBLabel: `${b.tensorName} (${b.bufId})`,
+        allocALabel: a.tensorName === a.bufId ? a.bufId : `${a.tensorName} (${a.bufId})`,
+        allocBLabel: b.tensorName === b.bufId ? b.bufId : `${b.tensorName} (${b.bufId})`,
         reason:
           a.bufId === b.bufId
             ? `槽位 ${a.bufId} 的访问区间重叠，具体读写顺序需结合指令确认`
-            : `推算冲突: 地址区间 [${formatKiB(addrStart)}, ${formatKiB(addrEnd)}) 重叠`,
+            : '两个缓冲区的推算存活期占用了同一段地址。',
       });
     }
   }
@@ -840,7 +856,7 @@ export function analyzeSingleBuffer(
     totalSpillKiB: round1(spills.reduce((s, sp) => s + sp.sizeKiB, 0)),
     avgReuseGap,
     minReuseGap,
-    tensorCount: activeTensors.length,
+    tensorCount: residences.length,
   };
 
   return {

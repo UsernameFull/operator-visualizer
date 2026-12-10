@@ -144,16 +144,20 @@ export function addressLifetimes(events: PipelineEvent[], regions: Map<string, B
   }
   function accessed(ev: PipelineEvent, ids: (string | undefined)[], direction: 'read' | 'write') {
     const found = new Set<BufferRegionDef>();
-    for (const id of ids) {
-      if (id && regions.has(id)) for (const piece of pieces.get(id) ?? [regions.get(id)!]) found.add(piece);
-    }
+    const rangedIds = new Set<string>();
     for (const range of ev.localRanges ?? []) {
       const region = regions.get(range.bufId);
       if (range.direction !== direction || !region) continue;
+      rangedIds.add(region.id);
       for (const piece of pieces.get(region.id) ?? [region]) {
         const [lo, hi] = piece.addressKiB!;
         if (lo * 1024 >= range.start && hi * 1024 <= range.end) found.add(piece);
       }
+    }
+    // A named operand identifies the allocation; an exact range selects the bytes within it.
+    for (const id of ids) {
+      const region = id && regions.get(id);
+      if (region && !rangedIds.has(region.id)) for (const piece of pieces.get(region.id) ?? [region]) found.add(piece);
     }
     return found;
   }

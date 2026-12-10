@@ -507,7 +507,7 @@ export function MemoryLifetimePanel({
   }, [vp, canvasCounterRef, onJumpPlayhead, onPanByPx, onZoomWheel]);
 
   const handleJumpFirstConflict = () => {
-    const first = activeDatasets.flatMap((d) => d.conflicts)[0];
+    const first = activeDatasets.flatMap(d => d.conflicts).sort((a, b) => a.tStart - b.tStart)[0];
     if (!first) return;
     const mid = (first.tStart + first.tEnd) * 0.5;
     const span = Math.max(store.mode === 'step' ? 24 : 260, (first.tEnd - first.tStart) * 6);
@@ -730,7 +730,7 @@ export function MemoryLifetimePanel({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-sans">Ping/Pong间隔</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-sans">{store.addressLives ? '同槽复用间隔' : 'Ping/Pong间隔'}</span>
                     <span
                       className={`font-semibold ${
                         summaryStats.minReuseGap !== null && summaryStats.minReuseGap < 0
@@ -746,7 +746,9 @@ export function MemoryLifetimePanel({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-1 pt-0.5 border-t border-slate-100 dark:border-slate-800/80">
-                    <span className="text-slate-500 dark:text-slate-400 font-sans">生命周期冲突</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-sans" title={store.addressLives
+                      ? '按已定位的片上地址统计不同缓冲区在同一时段占用相同字节的情况。同一缓冲区的连续读写合并计算。'
+                      : '按布局方案检查不同张量版本的存活区间和地址范围。'}>生命周期冲突</span>
                     {summaryStats.conflictCount > 0 ? (
                       <button
                         type="button"
@@ -758,7 +760,7 @@ export function MemoryLifetimePanel({
                       </button>
                     ) : (
                       <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                        0 冲突 (安全)
+                        未检出
                       </span>
                     )}
                   </div>
