@@ -1,6 +1,0 @@
-Operator: ReLU then double (two kernels)
-Input: 32 contiguous FP32 values. Output: 32 contiguous FP32 values.
-Kernel ReLU32: temporary[i] = max(input[i], 0), i = 0..31.
-Kernel Scale32: output[i] = 2 * temporary[i], i = 0..31.
-The inter-kernel temporary is a distinct GM buffer. Each kernel loads, computes, and stores in that order.
-Target: Ascend 950. Model one vector core, one tile and sequential phases with logical slots and demo timing.

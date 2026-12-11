@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ascend Profile Viewer"
+  short_description: "查看 Ascend 算子的指令泳道、片上存储搬运和 PMU 瓶颈"
+  icon_large: "./assets/ascend-profile-viewer.svg"
+  default_prompt: "用 $ascend-profile-viewer 采集这个算子的各阶段并打开页面，核对指令耗时、源码跳转、片上搬运和真机 PMU。"

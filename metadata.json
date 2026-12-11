@@ -1,0 +1,5 @@
+{
+  "name": "Ascend Profile Viewer",
+  "description": "回放 Ascend A3 和 950 上 Triton 与 TileLang 算子的指令流水、张量搬运和片上存储占用，关联 IR、Python 源码与真机 PMU 指标。",
+  "requestFramePermissions": []
+}
