@@ -2,6 +2,8 @@
 
 在浏览器中回放 Ascend A3 和 950 上的 Triton、TileLang 算子。选中泳道里的一条指令，可以查看耗时和依赖，跳到对应的 IR 或 Python 源码，并在同一时刻查看 GM、L1、L0 和 UB 的数据搬运。仓库包含查看器、采集工具、可安装的 Skill 和可直接打开的采集包。
 
+![Ascend Profile Viewer 示例](assets/ascend-profile-viewer-example.png)
+
 ## TODO
 
 - [ ] 支持 AscendC / CatLASS 算子采集、时间线解析和 C/C++ 源码映射
